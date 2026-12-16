@@ -30,18 +30,24 @@ class ReservaSerializer(serializers.Serializer):  # formulario público
     def validate_fecha(self, v):
         if v <= timezone.localdate():
             raise serializers.ValidationError("Elige una fecha desde mañana en adelante.")
-            if v.weekday() == 6:
-                raise serializers.ValidationError("Los domingos no hay atención.")
+        if v.weekday() == 6:
+            raise serializers.ValidationError("Los domingos no hay atención.")
         return v
 
 class CitaVistaSerializer(serializers.ModelSerializer):
     class Meta:
         model = Cita
-        fields = ["fecha", "hora", "servicio", "monto", "anticipo", "proxima"]
+        fields = ["fecha", "hora", "servicio", "monto", "anticipo", "proxima", "confirmada", "rechazada"]
 
 class VistaClientaSerializer(serializers.ModelSerializer):
     citas = CitaVistaSerializer(many=True, read_only=True)
 
     class Meta:
         model = Ficha
-        fields = ["nombre", "apellido", "email", "telefono", "origen", "salud", "sellos", "citas"]
+        fields = ["nombre", "apellido", "email", "telefono", "origen", "salud", "diseno", "pestanas", "diseno_pestanas", "sellos", "citas"]
+        
+class SesionSerializer(serializers.Serializer):
+    servicio = serializers.ChoiceField(choices=SERVICIOS)
+    fecha = serializers.DateField()
+    hora = serializers.ChoiceField(choices=HORAS)
+    validate_fecha = ReservaSerializer.validate_fecha

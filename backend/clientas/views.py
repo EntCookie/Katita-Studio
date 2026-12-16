@@ -11,6 +11,8 @@ import secrets
 from rest_framework import generics
 from rest_framework.decorators import action
 from .serializers import VistaClientaSerializer
+from django.shortcuts import get_object_or_404
+from .serializers import SesionSerializer
 
 OCUPADA = {"hora": ["Esa hora ya está reservada."]}
 
@@ -24,7 +26,7 @@ class Reserva(APIView):
             fecha = parse_date(request.query_params.get("fecha", ""))
         except ValueError:
             fecha = None
-        ocupadas = set(Cita.objects.filter(fecha=fecha).values_list("hora", flat=True)) if fecha else set()
+        ocupadas = set(Cita.objects.filter(fecha=fecha, rechazada=False).values_list("hora", flat=True)) if fecha else set()
         return Response({"libres": [h for h in HORAS if h not in ocupadas]})
 
     def post(self, request):
@@ -78,3 +80,19 @@ class VistaClienta(generics.RetrieveAPIView):
     queryset = Ficha.objects.prefetch_related("citas")
     serializer_class = VistaClientaSerializer
     lookup_field = "codigo"
+    
+    
+class SesionClienta(APIView):
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def post(self, request, codigo):
+        ficha = get_object_or_404(Ficha, codigo=codigo)
+        s = SesionSerializer(data=request.data)
+        s.is_valid(raise_exception=True)
+        try:
+            with transaction.atomic():
+                Cita.objects.create(ficha=ficha, **s.validated_data)
+        except IntegrityError:
+            raise ValidationError(OCUPADA)
+        return Response({"ok": True}, status=201)

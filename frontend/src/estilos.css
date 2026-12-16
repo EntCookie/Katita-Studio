@@ -53,5 +53,23 @@ td input { width: 105px; font-size: 13px }
 .corazones { display: flex; flex-wrap: wrap; justify-content: center; align-items: center }
 .corazones button { font-size: 28px; padding: 0 2px }
 .corazones .lleno { color: #a9822f }
-.corazones .premio { display: inline-flex; align-items: center; gap: 4px }
+.corazones .premio { display: inline-flex; align-items: center; gap: 4px; font-size: 48px }
 .premio i { font: 600 13px Montserrat, sans-serif; color: #1d1b1a }
+.velo { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; padding: 20px; background: rgba(0, 0, 0, .45) }
+.modal { width: 100%; max-width: 340px; padding: 26px 22px; text-align: center; background: #fff; border-radius: 22px; box-shadow: 0 10px 40px rgba(0, 0, 0, .25) }
+.modal p { margin: 0 0 20px; font-size: 16px }
+.acciones { display: flex; gap: 10px; justify-content: center }
+.rojo { background: #a83b3b }
+.fono { display: inline-block }
+.cabeza { margin-bottom: 14px }
+.pend { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 12px; margin: 8px 0; background: #fcf0f2; border-radius: 14px }
+.pend small { display: block; color: #6f6965 }
+.pend div { display: flex; flex-direction: column; align-items: center }
+.opciones { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 0 16px }
+.mapeo { display: block; width: 100%; background: #fff; border-radius: 12px }
+.ojo-cab { display: flex; justify-content: space-between; align-items: center }
+.colores { display: flex; gap: 8px; margin: 8px 0 }
+.punto { width: 24px; height: 24px; border-radius: 50%; border: 2px solid #fff }
+.punto.on { outline: 2px solid #1d1b1a }
+.dato { display: block; min-height: 38px; padding: 9px 0; border-bottom: 1px solid #f0dfe2; font: 400 16px Montserrat, sans-serif; letter-spacing: 0; text-transform: none; color: #1d1b1a }
+textarea { width: 100%; padding: 10px; border: 1px solid #f0dfe2; border-radius: 10px; font: 16px Montserrat, sans-serif }

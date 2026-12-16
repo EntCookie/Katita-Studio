@@ -12,6 +12,8 @@ class Ficha(models.Model):
     salud = models.JSONField(default=list, blank=True)
     diseno = models.CharField(max_length=300, blank=True)
     sellos = models.PositiveSmallIntegerField(default=0)
+    pestanas = models.JSONField(default=dict, blank=True)
+    diseno_pestanas = models.JSONField(default=dict, blank=True)
     codigo = models.CharField(max_length=43, null=True, blank=True, unique=True, editable=False)
 
     class Meta:
@@ -25,7 +27,9 @@ class Cita(models.Model):
     monto = models.PositiveIntegerField(default=0)
     anticipo = models.PositiveIntegerField(default=0)
     proxima = models.DateField(null=True, blank=True)
+    confirmada = models.BooleanField(default=False)
+    rechazada = models.BooleanField(default=False)
 
     class Meta:
         ordering = ["-fecha", "-hora"]
-        constraints = [models.UniqueConstraint(fields=["fecha", "hora"], name="hora_unica")]
+        constraints = [models.UniqueConstraint(fields=["fecha", "hora"], condition=models.Q(rechazada=False), name="hora_unica")]
