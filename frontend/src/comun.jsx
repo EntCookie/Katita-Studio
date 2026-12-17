@@ -31,13 +31,13 @@ export const Dias = ({ valor, elegir, desde = 1 }) => (
   })}</div>
 );
 
-export const Confirmar = ({ texto, si, no, boton = "Eliminar" }) => (
+export const Confirmar = ({ texto, si, no, boton = "Eliminar", suave }) => (
   <div className="velo" role="dialog" aria-modal="true">
     <div className="modal">
       <p>{texto}</p>
       <div className="acciones">
         <button className="btn claro" onClick={no}>Cancelar</button>
-        <button className="btn rojo" onClick={si}>{boton}</button>
+        <button className={`btn ${suave ? "" : "rojo"}`} onClick={si}>{boton}</button>
       </div>
     </div>
   </div>

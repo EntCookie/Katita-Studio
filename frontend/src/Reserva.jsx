@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { api } from "./api";
-import { Marca, Salud, SERVICIOS } from "./comun.jsx";
+import { Confirmar, Marca, Salud, SERVICIOS } from "./comun.jsx";
 
 export default function Reserva({ alTerminar }) {
   const [servicio, setServicio] = useState("");
@@ -10,6 +10,8 @@ export default function Reserva({ alTerminar }) {
   const [salud, setSalud] = useState([]);
   const [error, setError] = useState("");
   const [lista, setLista] = useState(false);
+  const [confirmando, setConfirmando] = useState(false);
+  const [datos, setDatos] = useState(null);
   const dias = Array.from({ length: 14 }, (_, i) => {
     const d = new Date();
     d.setDate(d.getDate() + i + 1);
@@ -18,10 +20,14 @@ export default function Reserva({ alTerminar }) {
   const cargar = () => api(`reservas/?fecha=${fecha}`).then(d => setLibres(d.libres)).catch(e => setError(e.message));
   useEffect(() => { setHora(""); if (fecha) cargar(); }, [fecha]);
 
-  async function enviar(e) {
+  function enviar(e) {
     e.preventDefault();
     if (!servicio || !hora) return setError("Elige un servicio y una hora.");
-    const datos = Object.fromEntries(new FormData(e.target));
+    setDatos(Object.fromEntries(new FormData(e.target)));
+    setConfirmando(true);
+  }
+  async function reservar() {
+    setConfirmando(false);
     try {
       await api("reservas/", "POST", { ...datos, servicio, fecha, hora, salud });
       if (alTerminar) alTerminar(); else setLista(true);
@@ -62,6 +68,9 @@ export default function Reserva({ alTerminar }) {
         <p role="alert">{error}</p>
         <button className="btn ancho">Reservar</button>
       </form>
+      {confirmando && <Confirmar boton="Reservar" suave
+        texto={`¿Confirmas tu cita de ${servicio} el ${fecha.split("-").reverse().join("-")} a las ${hora}?`}
+        no={() => setConfirmando(false)} si={reservar} />}
     </>
   );
 }
