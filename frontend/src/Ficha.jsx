@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { api } from "./api";
-import { Confirmar, Salud, SaludPestanas, saldo } from "./comun.jsx";
+import { Confirmar, ConfirmarCita, Salud, SaludPestanas, saldo } from "./comun.jsx";
 import NuevaSesion from "./NuevaSesion.jsx";
 import DisenoPestanas from "./DisenoPestanas.jsx";
 
@@ -9,6 +9,7 @@ export default function Ficha({ c, cargar }) {
   const [error, setError] = useState("");
   const [link, setLink] = useState("");
   const [borrar, setBorrar] = useState(null);
+  const [confirmandoCita, setConfirmandoCita] = useState(null);
 
   const compartir = () => api(`clientas/${c.id}/compartir/`, "POST").then(({ codigo }) => {
     const l = `${location.origin}/?ver=${codigo}`;
@@ -87,7 +88,7 @@ export default function Ficha({ c, cargar }) {
             ? <>✕ Rechazada <button className="link" onClick={() => enviar(`citas/${t.id}/`, "PATCH", { rechazada: false, confirmada: true })}>Reactivar</button></>
             : t.confirmada ? (t.finalizada ? "✓ Finalizada" : <>
               ✓ Confirmada{" "}
-              <button className="link" onClick={() => setBorrar({ texto: "¿Dar por finalizada esta cita?", ruta: `citas/${t.id}/`, metodo: "PATCH", body: { finalizada: true }, boton: "Finalizar", suave: true })}>Finalizar</button>
+              <button className="link" onClick={() => setConfirmandoCita(t)}>Confirmar</button>
             </>)
               : <>
                 <button className="link" onClick={() => enviar(`citas/${t.id}/`, "PATCH", { confirmada: true })}>Confirmar</button>{" "}
@@ -126,6 +127,10 @@ export default function Ficha({ c, cargar }) {
 
       {borrar && <Confirmar texto={borrar.texto} boton={borrar.boton} suave={borrar.suave} no={() => setBorrar(null)}
         si={() => { enviar(borrar.ruta, borrar.metodo || "DELETE", borrar.body); setBorrar(null); }} />}
+
+      {confirmandoCita && <ConfirmarCita cita={confirmandoCita} titulo={`${c.nombre} ${c.apellido}`}
+        no={() => setConfirmandoCita(null)}
+        si={d => { enviar(`citas/${confirmandoCita.id}/`, "PATCH", { confirmada: true, ...d }); setConfirmandoCita(null); }} />}
     </>
   );
 }

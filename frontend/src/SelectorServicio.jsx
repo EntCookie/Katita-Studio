@@ -3,8 +3,8 @@ import { api } from "./api";
 
 export const permiteRetiro = (servicio = "", categoria = "") => {
     const texto = `${categoria} ${servicio}`.toLowerCase();
-    const esElegible = /manicur|pedicur|extensi[oó]n|pesta[ñn]a/.test(texto);
-    const esExcluido = /\bretiro\b|liftin/.test(texto);
+    const esElegible = /manicur|pedicur|extensi[oó]n|pesta[ñn]a|liftin/.test(texto);
+    const esExcluido = /\bretiro\b/.test(texto);
     return esElegible && !esExcluido;
 };
 

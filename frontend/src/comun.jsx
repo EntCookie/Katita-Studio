@@ -1,3 +1,5 @@
+import { useState } from "react";
+
 export const SALUD_POR_GRUPO = {
   "Pestañas": {
     "Sensibilidad ocular": ["Ojos sensibles o irritación", "Usa lentes de contacto", "Molestias con algún cosmético"],
@@ -102,4 +104,39 @@ export const saldo = t => t.monto > 0 ? clp(Math.max(0, t.monto - t.anticipo)) :
 export const permiteRetiro = (servicio = "", categoria = "") => {
   const texto = `${categoria} ${servicio}`.toLowerCase();
   return /manicur|pedicur|extensi[oó]n/.test(texto);
+};
+
+export const ConfirmarCita = ({ titulo, cita, si, no }) => {
+  const [monto, setMonto] = useState(cita.monto || "");
+  const [anticipo, setAnticipo] = useState(cita.anticipo || "");
+  const [error, setError] = useState("");
+  const m = Number(monto) || 0;
+  const a = Number(anticipo) || 0;
+
+  function enviar(e) {
+    e.preventDefault();
+    if (a > m) return setError("El anticipo no puede superar el monto total.");
+    si({ monto: m, anticipo: a });
+  }
+
+  return (
+    <div className="velo" role="dialog" aria-modal="true">
+      <form className="modal" onSubmit={enviar}>
+        <p><b>Confirmar cita</b><br />{titulo}<br />
+          <small>{cita.servicio} · {cita.fecha.split("-").reverse().join("-")} · {cita.hora || "—"}</small></p>
+        <label>Monto total
+          <input type="number" min="0" step="1" inputMode="numeric" placeholder="Ej. 25000"
+            value={monto} onChange={e => { setMonto(e.target.value); setError(""); }} /></label>
+        <label>Anticipo recibido
+          <input type="number" min="0" step="1" inputMode="numeric" placeholder="Ej. 10000"
+            value={anticipo} onChange={e => { setAnticipo(e.target.value); setError(""); }} /></label>
+        <p>Saldo por pagar: <b>{m > 0 ? clp(m - a) : "—"}</b></p>
+        <p role="alert">{error}</p>
+        <div className="acciones">
+          <button type="button" className="btn claro" onClick={no}>Cancelar</button>
+          <button className="btn">Confirmar cita</button>
+        </div>
+      </form>
+    </div>
+  );
 };

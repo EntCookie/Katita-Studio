@@ -1,6 +1,7 @@
 from django.urls import path
 from rest_framework.routers import DefaultRouter
 from . import views
+from clientas.views import Login
 
 router = DefaultRouter()
 router.register("clientas", views.FichaViewSet)
@@ -12,5 +13,6 @@ urlpatterns = [
     path("ver/<str:codigo>/citas/", views.SesionClienta.as_view()),
     path("ver/<str:codigo>/ruleta/", views.RuletaClienta.as_view()),
     path("servicios/", views.Servicios.as_view()),
+    path("api/login/", Login.as_view()),
 ] + router.urls
 

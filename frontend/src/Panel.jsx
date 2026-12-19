@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { api } from "./api";
 import Bloqueos from "./Bloqueos.jsx";
-import { Confirmar, Marca } from "./comun.jsx";
+import { Confirmar, ConfirmarCita, Marca } from "./comun.jsx";
 import Ficha from "./Ficha.jsx";
 
 export default function Panel() {
@@ -13,6 +13,7 @@ export default function Panel() {
   const [historial, setHistorial] = useState(false);
   const [bloqueos, setBloqueos] = useState(false);
   const [finalizando, setFinalizando] = useState(null);
+  const [confirmandoCita, setConfirmandoCita] = useState(null);
 
   const cargar = () => api("clientas/").then(setLista).catch(e => setAviso(e.message));
   useEffect(() => { cargar(); }, []);
@@ -103,7 +104,7 @@ export default function Panel() {
         {porFinalizar.map(t => <div key={t.id} className="pend">
           <span><b>{t.cliente.nombre} {t.cliente.apellido}</b>
             <small>{t.servicio} · {fmt(t.fecha)} · {t.hora || "—"}</small></span>
-          <button className="btn" onClick={() => setFinalizando(t)}>Finalizar</button>
+          <button className="btn" onClick={() => setConfirmandoCita(t)}>Confirmar</button>
         </div>)}
       </>}
 

@@ -11,6 +11,8 @@ from rest_framework.exceptions import ValidationError
 from rest_framework.permissions import AllowAny, IsAdminUser
 from rest_framework.response import Response
 from rest_framework.views import APIView
+from rest_framework.throttling import AnonRateThrottle
+from rest_framework_simplejwt.views import TokenObtainPairView
 
 from .catalogo import CATALOGO
 from .models import HORAS, Bloqueo, Cita, Ficha
@@ -206,3 +208,10 @@ class Servicios(APIView):
             {"categoria": c, "servicios": [{"nombre": n, "descripcion": d} for n, d in lista]}
             for c, lista in CATALOGO.items()
         ])
+        
+class LoginThrottle(AnonRateThrottle):
+    scope = "login"
+
+
+class Login(TokenObtainPairView):
+    throttle_classes = [LoginThrottle]

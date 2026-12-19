@@ -109,3 +109,4 @@ input:user-invalid, select:user-invalid { border-color: #a83b3b; box-shadow: 0 0
 .retiro-box:has(input:checked) { background: #2f433b; border-color: #d6b56b; box-shadow: 0 0 0 2px rgba(169, 130, 47, 0.25) }
 .retiro-box:has(input:checked) b { color: #f7f4ec }
 .retiro-box:has(input:checked) small { color: #e6dec8 }
+.modal label { text-align: left }
