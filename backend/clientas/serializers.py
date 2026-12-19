@@ -1,16 +1,24 @@
 from django.utils import timezone
 from rest_framework import serializers
-from .models import HORAS, SERVICIOS, Cita, Ficha
+from .models import HORAS, SERVICIOS, Bloqueo, Cita, Ficha
+from .utils import normalizar_telefono
 
 class CitaSerializer(serializers.ModelSerializer):
     class Meta:
         model = Cita
         fields = "__all__"
-        validators = []  # el choque de horario lo controla la base de datos
+        validators = [] 
+    
+def validar_telefono(self, v):
+    n = normalizar_telefono(v)
+    if not n:
+        raise serializers.ValidationError("Ingresa un teléfono válido, por ejemplo +56 9 1234 5678.")
+    return n
 
 class FichaSerializer(serializers.ModelSerializer):  # solo dueña
     citas = CitaSerializer(many=True, read_only=True)
     sellos = serializers.IntegerField(min_value=0, max_value=10, required=False)
+    validate_telefono = validar_telefono
 
     class Meta:
         model = Ficha
@@ -22,10 +30,12 @@ class ReservaSerializer(serializers.Serializer):  # formulario público
     telefono = serializers.CharField(max_length=20, min_length=8)
     email = serializers.EmailField(required=False, allow_blank=True)
     origen = serializers.CharField(max_length=30, required=False, allow_blank=True)
-    salud = serializers.ListField(child=serializers.CharField(max_length=60), max_length=15, default=list)
+    salud = serializers.ListField(child=serializers.CharField(max_length=120), max_length=40, default=list)
     servicio = serializers.ChoiceField(choices=SERVICIOS)
     fecha = serializers.DateField()
     hora = serializers.ChoiceField(choices=HORAS)
+    validate_telefono = validar_telefono
+    retiro = serializers.BooleanField(required=False, default=False)
 
     def validate_fecha(self, v):
         if v <= timezone.localdate():
@@ -37,17 +47,23 @@ class ReservaSerializer(serializers.Serializer):  # formulario público
 class CitaVistaSerializer(serializers.ModelSerializer):
     class Meta:
         model = Cita
-        fields = ["fecha", "hora", "servicio", "monto", "anticipo", "proxima", "confirmada", "rechazada"]
+        fields = ["fecha", "hora", "servicio", "retiro", "monto", "anticipo", "proxima", "confirmada", "rechazada", "finalizada"]
 
 class VistaClientaSerializer(serializers.ModelSerializer):
     citas = CitaVistaSerializer(many=True, read_only=True)
 
     class Meta:
         model = Ficha
-        fields = ["nombre", "apellido", "email", "telefono", "origen", "salud", "diseno", "pestanas", "diseno_pestanas", "sellos", "citas"]
+        fields = ["nombre", "apellido", "email", "telefono", "origen", "salud", "diseno", "pestanas", "diseno_pestanas", "premio", "premio_detalle", "premio_canjeado", "sellos", "citas"]
         
 class SesionSerializer(serializers.Serializer):
     servicio = serializers.ChoiceField(choices=SERVICIOS)
     fecha = serializers.DateField()
     hora = serializers.ChoiceField(choices=HORAS)
     validate_fecha = ReservaSerializer.validate_fecha
+    retiro = serializers.BooleanField(required=False, default=False)
+    
+class BloqueoSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Bloqueo
+        fields = "__all__"

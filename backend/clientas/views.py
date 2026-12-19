@@ -1,23 +1,49 @@
+import random
+import secrets
+
 from django.db import IntegrityError, transaction
+from django.db.models import Q
+from django.shortcuts import get_object_or_404
 from django.utils.dateparse import parse_date
-from rest_framework import viewsets
+from rest_framework import generics, viewsets
+from rest_framework.decorators import action
 from rest_framework.exceptions import ValidationError
 from rest_framework.permissions import AllowAny, IsAdminUser
 from rest_framework.response import Response
 from rest_framework.views import APIView
-from .models import HORAS, Cita, Ficha
-from .serializers import CitaSerializer, FichaSerializer, ReservaSerializer
-import secrets
-from rest_framework import generics
-from rest_framework.decorators import action
-from .serializers import VistaClientaSerializer
-from django.shortcuts import get_object_or_404
-from .serializers import SesionSerializer
+
+from .catalogo import CATALOGO
+from .models import HORAS, Bloqueo, Cita, Ficha
+from .serializers import (
+    BloqueoSerializer,
+    CitaSerializer,
+    FichaSerializer,
+    ReservaSerializer,
+    SesionSerializer,
+    VistaClientaSerializer,
+)
 
 OCUPADA = {"hora": ["Esa hora ya está reservada."]}
+NO_DISPONIBLE = {"hora": ["Esa hora no está disponible."]}
+
+PREMIOS = [("5%", 30), ("10%", 30), ("15%", 15), ("20%", 9), ("30%", 5), ("50%", 1), ("Sorpresa", 10)]
+
+PREMIOS_SORPRESA = [
+    ("Diseño uñas", 2),
+    ("Hidratación de manos", 35),
+    ("Perfilado de cejas", 14),
+    ("Mini aceite de cutícula", 19),
+    ("Mini crema de manos", 23),
+    ("Llavero personalizado", 7),
+    ("Exfoliación de manos", 10),
+]
+
+
+def bloqueada(fecha, hora):
+    return Bloqueo.objects.filter(fecha=fecha).filter(Q(hora__isnull=True) | Q(hora=hora)).exists()
+
 
 class Reserva(APIView):
-    """Pública: crea reservas, pero nunca entrega datos de clientas."""
     permission_classes = [AllowAny]
     authentication_classes = []
 
@@ -26,32 +52,61 @@ class Reserva(APIView):
             fecha = parse_date(request.query_params.get("fecha", ""))
         except ValueError:
             fecha = None
-        ocupadas = set(Cita.objects.filter(fecha=fecha, rechazada=False).values_list("hora", flat=True)) if fecha else set()
+        ocupadas = (
+            set(Cita.objects.filter(fecha=fecha, rechazada=False).values_list("hora", flat=True))
+            if fecha
+            else set()
+        )
+        bloqueos = Bloqueo.objects.filter(fecha=fecha) if fecha else Bloqueo.objects.none()
+        if bloqueos.filter(hora__isnull=True).exists():
+            return Response({"libres": []})
+        ocupadas |= set(bloqueos.values_list("hora", flat=True))
         return Response({"libres": [h for h in HORAS if h not in ocupadas]})
 
     def post(self, request):
         s = ReservaSerializer(data=request.data)
         s.is_valid(raise_exception=True)
         d = dict(s.validated_data)
-        cita = {k: d.pop(k) for k in ("servicio", "fecha", "hora")}
+        cita = {
+            "servicio": d.pop("servicio"),
+            "fecha": d.pop("fecha"),
+            "hora": d.pop("hora"),
+            "retiro": d.pop("retiro", False),
+        }
+        if bloqueada(cita["fecha"], cita["hora"]):
+            raise ValidationError(NO_DISPONIBLE)
         try:
             with transaction.atomic():
-                ficha = Ficha.objects.filter(telefono=d["telefono"], nombre__iexact=d["nombre"],
-                                             apellido__iexact=d["apellido"]).first()
-                if ficha:  # no se sobrescriben sus datos; solo se suman alertas de salud
+                ficha = Ficha.objects.filter(
+                    telefono=d["telefono"],
+                    nombre__iexact=d["nombre"],
+                    apellido__iexact=d["apellido"],
+                ).first()
+                if ficha:
                     ficha.salud = sorted(set(ficha.salud) | set(d["salud"]))
                     ficha.save(update_fields=["salud"])
                 else:
-                    ficha = Ficha.objects.create(**d)
+                    ficha = Ficha.objects.create(nueva=True, **d)
                 Cita.objects.create(ficha=ficha, **cita)
         except IntegrityError:
             raise ValidationError(OCUPADA)
         return Response({"ok": True}, status=201)
 
+
 class FichaViewSet(viewsets.ModelViewSet):
     permission_classes = [IsAdminUser]
     serializer_class = FichaSerializer
     queryset = Ficha.objects.prefetch_related("citas")
+
+    def perform_update(self, serializer):
+        if serializer.validated_data.get("sellos") == 0:
+            extra = {"premio": "", "premio_canjeado": False}
+            if hasattr(self.get_object(), "premio_detalle"):
+                extra["premio_detalle"] = ""
+            serializer.save(**extra)
+        else:
+            serializer.save()
+
     @action(detail=True, methods=["post"])
     def compartir(self, request, pk=None):
         ficha = self.get_object()
@@ -59,6 +114,7 @@ class FichaViewSet(viewsets.ModelViewSet):
             ficha.codigo = secrets.token_urlsafe(24)
             ficha.save(update_fields=["codigo"])
         return Response({"codigo": ficha.codigo})
+
 
 class CitaViewSet(viewsets.ModelViewSet):
     permission_classes = [IsAdminUser]
@@ -74,14 +130,21 @@ class CitaViewSet(viewsets.ModelViewSet):
 
     perform_create = perform_update = _guardar
 
+
+class BloqueoViewSet(viewsets.ModelViewSet):
+    permission_classes = [IsAdminUser]
+    serializer_class = BloqueoSerializer
+    queryset = Bloqueo.objects.all()
+
+
 class VistaClienta(generics.RetrieveAPIView):
     permission_classes = [AllowAny]
     authentication_classes = []
     queryset = Ficha.objects.prefetch_related("citas")
     serializer_class = VistaClientaSerializer
     lookup_field = "codigo"
-    
-    
+
+
 class SesionClienta(APIView):
     permission_classes = [AllowAny]
     authentication_classes = []
@@ -90,9 +153,56 @@ class SesionClienta(APIView):
         ficha = get_object_or_404(Ficha, codigo=codigo)
         s = SesionSerializer(data=request.data)
         s.is_valid(raise_exception=True)
+        if bloqueada(s.validated_data["fecha"], s.validated_data["hora"]):
+            raise ValidationError(NO_DISPONIBLE)
         try:
             with transaction.atomic():
                 Cita.objects.create(ficha=ficha, **s.validated_data)
         except IntegrityError:
             raise ValidationError(OCUPADA)
         return Response({"ok": True}, status=201)
+
+
+class RuletaClienta(APIView):
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def post(self, request, codigo):
+        rng = random.SystemRandom()
+        with transaction.atomic():
+            ficha = get_object_or_404(Ficha.objects.select_for_update(), codigo=codigo)
+            if ficha.sellos < 10:
+                raise ValidationError({"detail": ["Completa tu tarjeta para girar la ruleta."]})
+            if ficha.premio:
+                raise ValidationError({"detail": ["Ya giraste la ruleta con esta tarjeta."]})
+
+            i = rng.choices(range(len(PREMIOS)), weights=[p[1] for p in PREMIOS])[0]
+            premio_base = PREMIOS[i][0]
+            ficha.premio = premio_base
+
+            payload = {"premio": premio_base, "indice": i}
+            if premio_base == "Sorpresa":
+                j = rng.choices(range(len(PREMIOS_SORPRESA)), weights=[p[1] for p in PREMIOS_SORPRESA])[0]
+                detalle = PREMIOS_SORPRESA[j][0]
+                if hasattr(ficha, "premio_detalle"):
+                    ficha.premio_detalle = detalle
+                    ficha.save(update_fields=["premio", "premio_detalle"])
+                else:
+                    ficha.save(update_fields=["premio"])
+                payload["sorpresa_indice"] = j
+                payload["sorpresa_premio"] = detalle
+            else:
+                ficha.save(update_fields=["premio"])
+
+        return Response(payload)
+
+
+class Servicios(APIView):
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def get(self, request):
+        return Response([
+            {"categoria": c, "servicios": [{"nombre": n, "descripcion": d} for n, d in lista]}
+            for c, lista in CATALOGO.items()
+        ])

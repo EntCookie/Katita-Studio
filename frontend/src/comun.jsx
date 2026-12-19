@@ -1,20 +1,47 @@
-export const SERVICIOS = ["Pestañas", "Uñas", "Pies"];
-const SALUD = {
-  "Sensibilidad ocular": ["Ojos sensibles o irritación", "Lagrimeo frecuente", "Conjuntivitis reciente", "Ojos secos", "Usa lentes de contacto", "Molestias con algún cosmético"],
-  "Antecedentes relevantes": ["Operación ocular previa", "Embarazo o lactancia", "Dermatitis o piel sensible", "Diabetes"],
+export const SALUD_POR_GRUPO = {
+  "Pestañas": {
+    "Sensibilidad ocular": ["Ojos sensibles o irritación", "Usa lentes de contacto", "Molestias con algún cosmético"],
+    "Antecedentes relevantes": [
+      "Hipotiroidismo / hipertiroidismo", "Embarazo o lactancia", "Dermatitis ocular", "Alopecia",
+      "Ojo seco o lagrimeo constante", "Alergias estacionales o rinitis", "Anemia o déficit de vitaminas",
+      "Infección ocular reciente", "Cirugía ocular reciente (menos de 6 meses)", "Uso de sueros de pestañas",
+    ],
+  },
+  "Uñas": {
+    "Antecedentes relevantes": [
+      "Hipotiroidismo / hipertiroidismo", "Embarazo o lactancia", "Onicomicosis (hongos en las uñas)",
+      "Dermatitis en manos", "Hiperhidrosis (sudoración excesiva en las manos)",
+      "Onicólisis (uña despegada de la piel)", "Diabetes", "Anemia o déficit de vitaminas",
+      "Alergia a acrilatos o productos de uñas",
+      "Uso de medicamentos fuertes (isotretinoína, corticoides, antibióticos, quimioterapia)",
+    ],
+  },
+  "Cejas": {
+    "Antecedentes relevantes": [
+      "Hipotiroidismo / hipertiroidismo", "Embarazo o lactancia", "Alopecia",
+      "Acné activo, heridas o descamación en las cejas", "Alergia a químicos de permanente",
+    ],
+  },
 };
 
+export const grupoSalud = cat => (cat === "Manicura" || cat === "Pedicura" ? "Uñas" : cat);
+
 export const Marca = () => (
-  <div className="marca"><h1>Katitastudio</h1><p>LASH BOOK</p><div className="adorno">✦</div></div>
+  <div className="marca"><h1>Katitastudio</h1><p>Glam & Glow Studio</p><div className="adorno">✦</div></div>
 );
 
-export const Salud = ({ valor, cambiar }) => Object.entries(SALUD).map(([grupo, items]) => (
-  <div key={grupo}>
-    <h4>{grupo}</h4>
-    {items.map(x => <label key={x} className="chk">
-      <input type="checkbox" checked={valor.includes(x)}
-        onChange={() => cambiar(valor.includes(x) ? valor.filter(v => v !== x) : [...valor, x])} />{x}
-    </label>)}
+export const Salud = ({ valor, cambiar, grupos = Object.keys(SALUD_POR_GRUPO) }) => grupos.map(g => (
+  <div key={g}>
+    {grupos.length > 1 && <h3>{g}</h3>}
+    {Object.entries(SALUD_POR_GRUPO[g] || {}).map(([titulo, items]) => (
+      <div key={titulo}>
+        <h4>{titulo}</h4>
+        {items.map(x => <label key={x} className="chk">
+          <input type="checkbox" checked={valor.includes(x)}
+            onChange={() => cambiar(valor.includes(x) ? valor.filter(v => v !== x) : [...valor, x])} />{x}
+        </label>)}
+      </div>
+    ))}
   </div>
 ));
 
@@ -46,7 +73,7 @@ export const Confirmar = ({ texto, si, no, boton = "Eliminar", suave }) => (
 const OPCIONES_PESTANAS = {
   forma: ["Forma del ojo", ["Almendrado", "Redondo", "Asiático", "Caído"]],
   tamano: ["Tamaño del ojo", ["Pequeño", "Normal", "Grande"]],
-  curva: ["Curva natural", ["Normal", "Hacia abajo"]],
+  curva: ["Curva natural", ["Normal", "Hacia abajo", "Hacia arriba"]],
   largo: ["Largo natural", ["Cortas", "Medias", "Largas"]],
   grosor: ["Grosor natural", ["Fino", "Medio", "Grueso"]],
 };
@@ -68,3 +95,11 @@ export const SaludPestanas = ({ valor, cambiar }) => (
     ))}
   </>
 );
+
+export const clp = n => "$" + Number(n || 0).toLocaleString("es-CL");
+export const saldo = t => t.monto > 0 ? clp(Math.max(0, t.monto - t.anticipo)) : "—";
+
+export const permiteRetiro = (servicio = "", categoria = "") => {
+  const texto = `${categoria} ${servicio}`.toLowerCase();
+  return /manicur|pedicur|extensi[oó]n/.test(texto);
+};

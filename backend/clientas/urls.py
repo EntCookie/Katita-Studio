@@ -5,9 +5,12 @@ from . import views
 router = DefaultRouter()
 router.register("clientas", views.FichaViewSet)
 router.register("citas", views.CitaViewSet)
+router.register("bloqueos", views.BloqueoViewSet)
 urlpatterns = [
     path("reservas/", views.Reserva.as_view()),
     path("ver/<str:codigo>/", views.VistaClienta.as_view()),
     path("ver/<str:codigo>/citas/", views.SesionClienta.as_view()),
+    path("ver/<str:codigo>/ruleta/", views.RuletaClienta.as_view()),
+    path("servicios/", views.Servicios.as_view()),
 ] + router.urls
 

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { api } from "./api";
-import { Confirmar, Salud, SaludPestanas } from "./comun.jsx";
+import { Confirmar, Salud, SaludPestanas, saldo } from "./comun.jsx";
 import NuevaSesion from "./NuevaSesion.jsx";
 import DisenoPestanas from "./DisenoPestanas.jsx";
 
@@ -21,8 +21,35 @@ export default function Ficha({ c, cargar }) {
   const cambiar = d => enviar(`clientas/${c.id}/`, "PATCH", d);
   const campo = (k, texto) => <label>{texto}<input defaultValue={c[k]}
     onBlur={e => e.target.value !== c[k] && cambiar({ [k]: e.target.value })} /></label>;
-  const celda = (t, k, type) => <input aria-label={k} type={type} defaultValue={t[k] ?? ""}
-    onBlur={e => e.target.value !== String(t[k] ?? "") && enviar(`citas/${t.id}/`, "PATCH", { [k]: e.target.value || (type === "number" ? 0 : null) })} />;
+  const celda = (t, k, type) => {
+    if (type === "checkbox") {
+      return (
+        <input
+          key={`${t.id}-${Boolean(t[k])}`}
+          aria-label={k}
+          type="checkbox"
+          defaultChecked={Boolean(t[k])}
+          onChange={e => enviar(`citas/${t.id}/`, "PATCH", { [k]: e.target.checked })}
+        />
+      );
+    }
+    return (
+      <input
+        aria-label={k}
+        type={type}
+        defaultValue={t[k] ?? ""}
+        onBlur={e =>
+          e.target.value !== String(t[k] ?? "") &&
+          enviar(`citas/${t.id}/`, "PATCH", { [k]: e.target.value || (type === "number" ? 0 : null) })
+        }
+      />
+    );
+  };
+
+  const premioMostrar = c.premio_detalle || c.premio;
+  const textoPremio = premioMostrar
+    ? `${premioMostrar}${String(premioMostrar).includes("%") && !/descuento/i.test(premioMostrar) ? " de descuento" : ""}`
+    : "";
 
   return (
     <>
@@ -34,7 +61,7 @@ export default function Ficha({ c, cargar }) {
       {tab === "Ficha" && <>
         <h2>Ficha de la clienta</h2><small>Los cambios se guardan al salir de cada campo.</small>
         <div className="dos">{campo("nombre", "Nombre")}{campo("apellido", "Apellido")}</div>
-        {campo("email", "Email")}{campo("telefono", "Número de teléfono")}{campo("origen", "¿Cómo nos conociste?")}
+        {campo("telefono", "Número de teléfono")}{campo("origen", "¿Cómo nos conociste?")}
       </>}
       {tab === "Salud" && <>
         <SaludPestanas valor={c.pestanas || {}} cambiar={pestanas => cambiar({ pestanas })} />
@@ -45,13 +72,23 @@ export default function Ficha({ c, cargar }) {
 
       <h2>Historial de citas</h2>
       <div className="scroll"><table>
-        <thead><tr>{["Fecha", "Hora", "Servicio", "Monto total", "Anticipo", "Estado", ""].map(t => <th key={t}>{t}</th>)}</tr></thead>
+        <thead><tr>
+          {["Fecha", "Hora", "Servicio", "Retiro", "Monto total", "Anticipo", "Monto Restante", "Estado", ""].map(t => <th key={t}>{t}</th>)}
+        </tr></thead>
         <tbody>{c.citas.map(t => <tr key={t.id}>
-          <td>{celda(t, "fecha", "date")}</td><td>{celda(t, "hora", "time")}</td><td>{t.servicio}</td>
-          <td>{celda(t, "monto", "number")}</td><td>{celda(t, "anticipo", "number")}</td>
+          <td>{celda(t, "fecha", "date")}</td>
+          <td>{celda(t, "hora", "time")}</td>
+          <td>{t.servicio}</td>
+          <td>{celda(t, "retiro", "checkbox")}</td>
+          <td>{celda(t, "monto", "number")}</td>
+          <td>{celda(t, "anticipo", "number")}</td>
+          <td>{saldo(t)}</td>
           <td>{t.rechazada
             ? <>✕ Rechazada <button className="link" onClick={() => enviar(`citas/${t.id}/`, "PATCH", { rechazada: false, confirmada: true })}>Reactivar</button></>
-            : t.confirmada ? "✓ Confirmada"
+            : t.confirmada ? (t.finalizada ? "✓ Finalizada" : <>
+              ✓ Confirmada{" "}
+              <button className="link" onClick={() => setBorrar({ texto: "¿Dar por finalizada esta cita?", ruta: `citas/${t.id}/`, metodo: "PATCH", body: { finalizada: true }, boton: "Finalizar", suave: true })}>Finalizar</button>
+            </>)
               : <>
                 <button className="link" onClick={() => enviar(`citas/${t.id}/`, "PATCH", { confirmada: true })}>Confirmar</button>{" "}
                 <button className="link" onClick={() => setBorrar({ texto: "¿Rechazar esta cita?", ruta: `citas/${t.id}/`, metodo: "PATCH", body: { rechazada: true }, boton: "Rechazar" })}>Rechazar</button>
@@ -68,11 +105,15 @@ export default function Ficha({ c, cargar }) {
 
       <h2>Tarjeta de lealtad</h2>
       <div className="tarjeta">
-        <small>LASH BOOK · 10 VISITAS</small><h3>Tarjeta de Lealtad</h3><p className="firma">Katitastudio</p>
+        <small>Glam & Glow Studio · 10 VISITAS</small><h3>Tarjeta de Lealtad</h3><p className="firma">Katitastudio</p>
         <div className="corazones">{Array.from({ length: 10 }, (_, i) =>
           <button key={i} className={`${i < c.sellos ? "lleno" : ""} ${i === 9 ? "premio" : ""}`} aria-label={`Marcar ${i + 1} visitas`}
-            onClick={() => cambiar({ sellos: c.sellos === i + 1 ? i : i + 1 })}>{i < c.sellos ? "♥" : "♡"}{i === 9 && <i>30%</i>}</button>)}</div>
-        <p><b>{c.sellos}</b> de 10 servicios acumulados · <button className="link" onClick={() => cambiar({ sellos: 0 })}>Nueva tarjeta</button></p>
+            onClick={() => cambiar({ sellos: c.sellos === i + 1 ? i : i + 1 })}>{i < c.sellos ? "♥" : "♡"}{i === 9 && <i>Ruleta</i>}</button>)}</div>
+        <p><b>{c.sellos}</b> de 10 servicios acumulados · <button className="link" onClick={() => cambiar({ sellos: 0, premio: "", premio_detalle: "", premio_canjeado: false })}>Nueva tarjeta</button></p>
+        {c.premio && <p className="centro">
+          Premio de la ruleta: <b>{textoPremio}</b>{" "}
+          {c.premio_canjeado ? "(canjeado)" : <button className="link" onClick={() => cambiar({ premio_canjeado: true })}>Marcar como canjeado</button>}
+        </p>}
       </div>
 
       <button className="btn ancho rojo" style={{ marginTop: 30 }}
@@ -83,7 +124,7 @@ export default function Ficha({ c, cargar }) {
         Eliminar perfil
       </button>
 
-      {borrar && <Confirmar texto={borrar.texto} boton={borrar.boton} no={() => setBorrar(null)}
+      {borrar && <Confirmar texto={borrar.texto} boton={borrar.boton} suave={borrar.suave} no={() => setBorrar(null)}
         si={() => { enviar(borrar.ruta, borrar.metodo || "DELETE", borrar.body); setBorrar(null); }} />}
     </>
   );

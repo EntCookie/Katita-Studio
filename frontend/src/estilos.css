@@ -1,6 +1,6 @@
 * { box-sizing: border-box }
-body { margin: 0; background: #fbeff1; color: #1d1b1a; font: 14px/1.5 Montserrat, system-ui, sans-serif }
-.hoja { max-width: 540px; min-height: 100vh; margin: auto; padding: 22px; background: #fff; overflow-wrap: anywhere }
+body { margin: 0; background: #82947A; color: #1d1b1a; font: 14px/1.5 Montserrat, system-ui, sans-serif }
+.hoja { max-width: 540px; min-height: 100vh; margin: auto; padding: 24px 22px; background: #DCE2D5; overflow-wrap: anywhere }
 h2, h3, .av, .letra { font-family: "Cormorant Garamond", serif; font-weight: 600 }
 h2 { font-size: 24px; margin: 26px 0 8px }
 h4, label, .tabs button, .cuenta, .marca p { text-transform: uppercase; letter-spacing: 2px; font-size: 11px }
@@ -11,13 +11,14 @@ h4 { color: #a9822f }
 .adorno { color: #a9822f; margin: 6px 0 16px }
 .barra { display: flex; justify-content: space-between }
 button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer }
-.btn { background: #6b7044; color: #fff; border-radius: 99px; padding: 10px 20px; font-weight: 600 }
-.btn.claro { background: #f1e9d9; color: #1d1b1a }
+.btn { background: #243832; color: #F7F4EC; border: 1px solid #B39760; border-radius: 99px; padding: 10px 20px; font-weight: 600 }
+.btn.claro { background: #4F6154; color: #FFFFFF; border: 1px solid #B39760 }
 .ancho { width: 100% }
 .link { color: #8a6a22; padding: 4px 0 }
 label { display: block; margin: 12px 0; color: #6f6965; font-weight: 600; min-width: 0 }
-input, select { width: 100%; border: 0; border-bottom: 1px solid #f0dfe2; background: #fff; padding: 9px 0; font: 16px Montserrat, sans-serif; color: #1d1b1a }
-.buscar { border: 1px solid #f3dde1; background: #fcf0f2; border-radius: 99px; padding: 13px; text-align: center }
+input, select { width: 100%; border: 1.5px solid #d6b56b; border-radius: 10px; background: #fff; padding: 9px 12px; font: 16px Montserrat, sans-serif; color: #1d1b1a; outline: none; transition: border-color 0.15s ease, box-shadow 0.15s ease }
+.hoja input.buscar { background: #FFFFFF; border: 1.5px solid #d6b56b; border-radius: 12px; padding: 13px 16px; color: #1d1b1a; text-align: left }
+input:focus, select:focus { border-color: #6b7044; box-shadow: 0 0 0 3px rgba(107, 112, 68, 0.18) }
 .chk { display: flex; gap: 10px; align-items: center; text-transform: none; letter-spacing: 0; font-size: 13px; font-weight: 400; color: #1d1b1a }
 .chk input { appearance: none; flex: none; width: 17px; height: 17px; padding: 0; border: 1.5px solid #1d1b1a; border-radius: 50% }
 .chk input:checked { border-color: #a9822f; background: radial-gradient(#a9822f 45%, #ecd9a6 50%) }
@@ -25,45 +26,50 @@ input, select { width: 100%; border: 0; border-bottom: 1px solid #f0dfe2; backgr
 .cuenta { color: #999 }
 .listado { display: flex; gap: 12px; align-items: flex-start }
 .listado > div { flex: 1; min-width: 0 }
-.letra { color: #a9822f; font-size: 24px; border-bottom: 1px solid #eee; margin: 12px 0 0 }
-.fila { display: flex; width: 100%; gap: 14px; align-items: center; text-align: left; padding: 14px 4px; border-bottom: 1px solid #eee }
-.fila small { display: block; color: #999 }
+.hoja .letra { color: #a9822f; font-size: 22px; border-bottom: 1.5px solid #d6b56b; padding-bottom: 4px; margin: 20px 0 10px }
+.hoja .fila, .hoja .pend { display: flex; width: 100%; gap: 14px; align-items: center; background: #FFFFFF; border: 1.5px solid #d6b56b; border-radius: 12px; padding: 13px 16px; margin: 0 0 10px; text-align: left }
+.hoja .fila:hover { background: #f7f8f4 }
+.hoja .fila small, .hoja .pend small { display: block; color: #6f6965 }
 .fila em { margin-left: auto }
-.av { display: inline-grid; place-items: center; flex: none; width: 46px; height: 46px; border: 1px solid #d6b56b; border-radius: 50%; background: #fcf0f2; font-size: 17px }
+.av { display: inline-grid; place-items: center; flex: none; width: 46px; height: 46px; border: 1px solid #d6b56b; border-radius: 50%; background: #f1e9d9; font-size: 17px }
 .av.grande { width: 84px; height: 84px; font-size: 30px }
-.az { display: flex; flex-direction: column; background: #f1e9d9; border-radius: 12px; padding: 6px 0 }
-.az button { font-size: 10px; padding: 1px 8px }
+.az { display: flex; flex-direction: column; background: #eef1e8; border: 1px solid rgba(63, 73, 61, 0.22); border-radius: 12px; padding: 6px 0 }
+.az button { font-size: 10px; padding: 1px 8px; color: #3f493d }
+.az button:hover { color: #8f6e24; font-weight: 700 }
+.cabeza { display: flex; flex-direction: column; align-items: center; gap: 8px; margin-bottom: 18px }
 .cabeza h2 { font-size: 34px; margin: 6px 0 }
-.fono { color: #6f6965; border: 1px solid #f0dfe2; border-radius: 99px; padding: 6px 14px; text-decoration: none }
-.tabs { display: flex; margin-top: 18px; border-bottom: 1px solid #eee }
+.fono { display: inline-block; color: #6f6965; border: 1px solid #c9d1bf; background: #f7f8f4; border-radius: 99px; padding: 6px 14px; text-decoration: none }
+.tabs { display: flex; margin-top: 18px; border-bottom: 1px solid #c9d1bf }
 .tabs button { flex: 1; padding: 10px; border-bottom: 3px solid transparent; text-transform: uppercase }
 .tabs button.on { border-color: #a9822f; font-weight: 600 }
-.dos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 16px; align-items: center }
+.hoja .dos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 16px; align-items: start }
+.hoja .dos label { margin: 0 }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 }
-.chips button { border: 1px solid #d6b56b; border-radius: 99px; padding: 8px 18px }
+.chips button { background: #F7F4EC; border: 1px solid #B39760; border-radius: 99px; padding: 8px 18px; color: #1d1b1a; font-weight: 500 }
 .chips button.on { background: #6b7044; border-color: #6b7044; color: #fff }
-.scroll { overflow-x: auto }
-table { border-collapse: collapse; font-size: 11px; white-space: nowrap }
-th { background: #fcf0f2; text-align: left }
-th, td { padding: 8px; border-bottom: 1px solid #eee }
-td input { width: 105px; font-size: 13px }
-.tarjeta { border: 1px solid #d6b56b; border-radius: 18px; padding: 18px 10px; background: linear-gradient(200deg, #fcf0f2, #fff 50%) }
+.hoja .scroll { overflow-x: auto; margin: 14px 0 28px; border-radius: 12px; border: 1.5px solid #d6b56b; background: #FFFFFF }
+.hoja table { width: 100%; border-collapse: collapse; font-size: 11px; white-space: nowrap; background: #FFFFFF }
+.hoja th { background: #e6eae0; color: #1d1b1a; text-align: left; border: 1px solid #d8decb; padding: 12px 16px }
+.hoja td { background: #FFFFFF; border: 1px solid #d8decb; padding: 12px 14px }
+.scroll th:first-child, .scroll td:first-child { padding-left: 18px }
+.scroll th:last-child, .scroll td:last-child { padding-right: 18px }
+td input[type="date"], td input[type="time"], td input[type="number"] { width: 105px; font-size: 13px; padding: 6px 8px }
+td input[type="checkbox"] { width: 17px; height: 17px; padding: 0; accent-color: #6b7044; vertical-align: middle }
+.retiro-celda { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; font-size: 12px; font-weight: 600; color: #1d1b1a }
+.badge { display: inline-flex; align-items: center; justify-content: center; min-width: 34px; padding: 2px 10px; border-radius: 999px; background: #e5eadb; border: 1px solid #82947A; color: #3F493D; font-size: 11px; font-weight: 600; line-height: 1.2; white-space: nowrap }
+.tarjeta { border: 1px solid #d6b56b; border-radius: 18px; padding: 18px 10px; background: linear-gradient(200deg, #f1e9d9, #fff 50%) }
 .tarjeta h3 { font-size: 22px; margin: 6px 0 0 }
 .firma { font-size: 30px }
 .corazones { display: flex; flex-wrap: wrap; justify-content: center; align-items: center }
 .corazones button { font-size: 28px; padding: 0 2px }
 .corazones .lleno { color: #a9822f }
-.corazones .premio { display: inline-flex; align-items: center; gap: 4px; font-size: 48px }
-.premio i { font: 600 13px Montserrat, sans-serif; color: #1d1b1a }
+.corazones .premio { display: inline-flex; align-items: center; gap: 8px; font-size: 44px; flex-wrap: wrap; justify-content: center }
+.premio i { font: 600 12px/1.2 Montserrat, sans-serif; color: #1d1b1a; letter-spacing: 1px; text-transform: uppercase; white-space: nowrap }
 .velo { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; padding: 20px; background: rgba(0, 0, 0, .45) }
 .modal { width: 100%; max-width: 340px; padding: 26px 22px; text-align: center; background: #fff; border-radius: 22px; box-shadow: 0 10px 40px rgba(0, 0, 0, .25) }
 .modal p { margin: 0 0 20px; font-size: 16px }
 .acciones { display: flex; gap: 10px; justify-content: center }
 .rojo { background: #a83b3b }
-.fono { display: inline-block }
-.cabeza { margin-bottom: 14px }
-.pend { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 12px; margin: 8px 0; background: #fcf0f2; border-radius: 14px }
-.pend small { display: block; color: #6f6965 }
 .pend div { display: flex; flex-direction: column; align-items: center }
 .opciones { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 0 16px }
 .mapeo { display: block; width: 100%; background: #fff; border-radius: 12px }
@@ -71,5 +77,35 @@ td input { width: 105px; font-size: 13px }
 .colores { display: flex; gap: 8px; margin: 8px 0 }
 .punto { width: 24px; height: 24px; border-radius: 50%; border: 2px solid #fff }
 .punto.on { outline: 2px solid #1d1b1a }
-.dato { display: block; min-height: 38px; padding: 9px 0; border-bottom: 1px solid #f0dfe2; font: 400 16px Montserrat, sans-serif; letter-spacing: 0; text-transform: none; color: #1d1b1a }
-textarea { width: 100%; padding: 10px; border: 1px solid #f0dfe2; border-radius: 10px; font: 16px Montserrat, sans-serif }
+.hoja .dato, .hoja .caja-dato { display: flex; align-items: center; min-height: 46px; margin-top: 6px; padding: 10px 14px; background: #FFFFFF; border: 1.5px solid #d6b56b; border-radius: 10px; color: #1d1b1a; font: 400 15px/1.35 Montserrat, sans-serif; letter-spacing: 0; text-transform: none }
+textarea { width: 100%; padding: 10px 12px; border: 1.5px solid #d6b56b; border-radius: 10px; font: 16px Montserrat, sans-serif; outline: none; transition: border-color 0.15s ease, box-shadow 0.15s ease }
+.ruleta { position: relative; width: min(100%, 400px); margin: 16px auto }
+textarea:focus { border-color: #6b7044; box-shadow: 0 0 0 3px rgba(107, 112, 68, 0.18) }
+.ruleta svg { display: block; width: 100% }
+.flecha { position: absolute; top: -14px; left: 50%; transform: translateX(-50%); color: #a83b3b; font-size: 26px; z-index: 1 }
+.servicio { display: block; width: 100%; text-align: left; padding: 12px 14px; margin: 8px 0; background: #F7F4EC; border: 1.5px solid #B39760; border-radius: 14px }
+.servicio.on { border-color: #243832; background: #E5EBD9; box-shadow: 0 0 0 2px rgba(36, 56, 50, 0.16) }
+.servicio small { display: block; margin-top: 2px; color: #55504B }
+.req { color: #a83b3b }
+.opc { text-transform: none; letter-spacing: 0; font-weight: 400; color: #999 }
+input:user-invalid, select:user-invalid { border-color: #a83b3b; box-shadow: 0 0 0 3px rgba(168, 59, 59, 0.14) }
+[role="alert"] { color: #a83b3b }
+.nueva { margin-left: 8px; padding: 1px 8px; font-size: 10px; letter-spacing: 1px; text-transform: uppercase; color: #a9822f; border: 1px solid #d6b56b; border-radius: 99px }
+.aviso-nueva { color: #a9822f; font-size: 12px; letter-spacing: 1px }
+.confetti { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 11 }
+.modal-premio { position: relative; z-index: 12; border: 1.5px solid #d6b56b; animation: popPremio 0.28s ease-out }
+.modal-etiqueta { color: #a9822f; font-size: 11px; letter-spacing: 2px; text-transform: uppercase; margin: 0 0 6px; font-weight: 600 }
+.modal-premio h3 { font-size: 26px; margin: 0 0 8px }
+.premio-texto { font-size: 20px; font-weight: 600; color: #6b7044; margin: 0 0 20px }
+@keyframes popPremio { from { transform: scale(0.85); opacity: 0 } to { transform: scale(1); opacity: 1 } }
+@keyframes ruleta-reposo { from { transform: rotate(0deg) } to { transform: rotate(360deg) } }
+.ruleta-reposo { display: inline-block; width: 100%; height: 100%; animation: ruleta-reposo 24s linear infinite }
+.ruleta-reposo.pausada { animation-play-state: paused }
+.retiro-box { display: flex; align-items: center; gap: 12px; margin-top: 12px; padding: 12px 16px; border: 1.5px solid #a9822f; border-radius: 14px; background: #e8dfd0; cursor: pointer; text-transform: none; letter-spacing: normal }
+.retiro-box input[type="checkbox"] { flex: 0 0 18px; width: 18px; height: 18px; min-width: 18px; max-width: 18px; margin: 0; padding: 0; accent-color: #243832 }
+.retiro-box > span { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 }
+.retiro-box b { font-size: 14px; font-weight: 700; color: #243832 }
+.retiro-box small { font-size: 12px; color: #4f4a44; line-height: 1.35 }
+.retiro-box:has(input:checked) { background: #2f433b; border-color: #d6b56b; box-shadow: 0 0 0 2px rgba(169, 130, 47, 0.25) }
+.retiro-box:has(input:checked) b { color: #f7f4ec }
+.retiro-box:has(input:checked) small { color: #e6dec8 }
