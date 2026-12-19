@@ -136,6 +136,13 @@ export default function Panel() {
         texto={`¿Dar por finalizada la cita de ${finalizando.cliente.nombre} ${finalizando.cliente.apellido} (${finalizando.servicio})?`}
         no={() => setFinalizando(null)}
         si={() => { finalizar(finalizando.id); setFinalizando(null); }} />}
+      {confirmandoCita && <ConfirmarCita cita={confirmandoCita}
+        titulo={`${confirmandoCita.cliente.nombre} ${confirmandoCita.cliente.apellido}`}
+        no={() => setConfirmandoCita(null)}
+        si={d => {
+          api(`citas/${confirmandoCita.id}/`, "PATCH", { confirmada: true, ...d }).then(cargar).catch(e => setAviso(e.message));
+          setConfirmandoCita(null);
+        }} />}
     </>
   );
 }
