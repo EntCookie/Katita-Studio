@@ -17,7 +17,7 @@ from rest_framework_simplejwt.views import TokenObtainPairView
 from .models import Bloqueo, Cita, Ficha, Horario
 from .serializers import (BloqueoSerializer, CitaSerializer, FichaSerializer, HorarioSerializer,
                           ReservaSerializer, SesionSerializer, VistaClientaSerializer)
-from .utils import horas_activas
+from .utils import CATALOGO, horas_activas
 
 OCUPADA = {"hora": ["Esa hora ya está reservada."]}
 NO_DISPONIBLE = {"hora": ["Esa hora no está disponible."]}

@@ -56,7 +56,7 @@ export default function Vista({ codigo }) {
           <td>{fecha(t.fecha)}</td>
           <td>{t.hora || "—"}</td>
           <td>{t.servicio}</td>
-          <td>{t.retiro ? <span className="badge">Sí</span> : "No"}</td>
+          <td>{t.retiro ? "Sí" : "No"}</td>
           <td>{clp(t.monto)}</td>
           <td>{clp(t.anticipo)}</td>
           <td><b>{saldo(t)}</b></td>
