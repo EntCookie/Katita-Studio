@@ -3,20 +3,11 @@ import { api } from "./api";
 import { Confirmar, Dias } from "./comun.jsx";
 
 const fmt = f => f.split("-").reverse().join("-");
-const STORAGE_KEY = "katita_horas_dia_v1";
-
-function leerHorasDia() {
-  try {
-    return JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
-  } catch {
-    return {};
-  }
-}
 
 export default function Bloqueos() {
   const [lista, setLista] = useState([]);
   const [horas, setHoras] = useState([]);
-  const [horasDiaMap, setHorasDiaMap] = useState(() => leerHorasDia());
+  const [extrasDia, setExtrasDia] = useState([]); // [{ id, fecha, hora }]
   const [fecha, setFecha] = useState("");
   const [nueva, setNueva] = useState("");
   const [horaDia, setHoraDia] = useState("");
@@ -26,13 +17,16 @@ export default function Bloqueos() {
   const cargar = () => Promise.all([api("bloqueos/"), api("horarios/")])
     .then(([b, h]) => { setLista(b); setHoras(h); })
     .catch(e => setError(e.message));
-  useEffect(() => { cargar(); }, []);
 
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(horasDiaMap));
-    } catch {}
-  }, [horasDiaMap]);
+  const cargarExtrasDia = f => {
+    if (!f) return setExtrasDia([]);
+    return api(`horarios-dia/?fecha=${encodeURIComponent(f)}`)
+      .then(setExtrasDia)
+      .catch(e => setError(e.message));
+  };
+
+  useEffect(() => { cargar(); }, []);
+  useEffect(() => { cargarExtrasDia(fecha); }, [fecha]);
 
   const hoy = new Date().toLocaleDateString("en-CA");
   const delDia = lista.filter(b => b.fecha === fecha);
@@ -40,16 +34,16 @@ export default function Bloqueos() {
   const deHora = h => delDia.find(b => b.hora === h);
   const accion = promesa => promesa.then(() => { setError(""); return cargar(); }).catch(e => setError(e.message));
 
-  const extrasDelDia = useMemo(() => (fecha ? horasDiaMap[fecha] || [] : []), [fecha, horasDiaMap]);
+  const extrasMap = useMemo(() => new Map(extrasDia.map(x => [x.hora, x])), [extrasDia]);
 
   const horasDelDia = useMemo(() => {
-    const base = horas.map(h => ({ hora: h.hora, extra: false }));
+    const base = horas.map(h => ({ hora: h.hora, extra: null }));
     const setBase = new Set(base.map(x => x.hora));
-    const extras = extrasDelDia
-      .filter(h => !setBase.has(h))
-      .map(h => ({ hora: h, extra: true }));
+    const extras = extrasDia
+      .filter(x => !setBase.has(x.hora))
+      .map(x => ({ hora: x.hora, extra: x }));
     return [...base, ...extras].sort((a, b) => a.hora.localeCompare(b.hora));
-  }, [horas, extrasDelDia]);
+  }, [horas, extrasDia]);
 
   const alternar = hora => {
     const existente = hora ? deHora(hora) : diaCompleto;
@@ -62,7 +56,7 @@ export default function Bloqueos() {
     accion(api("horarios/", "POST", { hora: nueva })).then(() => setNueva(""));
   };
 
-  const agregarHoraDia = e => {
+  const agregarHoraDia = async e => {
     e.preventDefault();
     if (!fecha || !horaDia) return;
     const generales = new Set(horas.map(h => h.hora));
@@ -70,24 +64,26 @@ export default function Bloqueos() {
       setError("Esa hora ya está en las horas generales de atención.");
       return;
     }
-    setError("");
-    setHorasDiaMap(prev => {
-      const actual = new Set(prev[fecha] || []);
-      actual.add(horaDia);
-      return { ...prev, [fecha]: [...actual].sort() };
-    });
-    setHoraDia("");
+    try {
+      await api("horarios-dia/", "POST", { fecha, hora: horaDia });
+      setError("");
+      setHoraDia("");
+      await cargarExtrasDia(fecha);
+    } catch (err) {
+      setError(err.message);
+    }
   };
 
-  const quitarHoraDia = h => {
-    setError("");
-    setHorasDiaMap(prev => {
-      const next = (prev[fecha] || []).filter(item => item !== h);
-      const copia = { ...prev };
-      if (next.length) copia[fecha] = next;
-      else delete copia[fecha];
-      return copia;
-    });
+  const quitarHoraDia = async h => {
+    const item = extrasMap.get(h);
+    if (!item) return;
+    try {
+      await api(`horarios-dia/${item.id}/`, "DELETE");
+      setError("");
+      await cargarExtrasDia(fecha);
+    } catch (err) {
+      setError(err.message);
+    }
   };
 
   const activos = lista.filter(b => b.fecha >= hoy);
