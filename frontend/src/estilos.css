@@ -122,3 +122,34 @@ input:user-invalid, select:user-invalid { border-color: #a83b3b; box-shadow: 0 0
   cursor: wait;
   pointer-events: none;
 }
+.nueva-hora-fila {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  margin-top: 10px;
+}
+
+.nueva-hora-fila label {
+  flex: 1 1 0;
+  min-width: 0;
+  margin: 0;
+}
+
+.nueva-hora-fila .btn {
+  flex: 0 0 auto;
+  height: 44px;
+  white-space: nowrap;
+}
+
+.horas-dia-extra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.horas-dia-extra input[type="time"] {
+  width: auto;
+  min-width: 130px;
+}
