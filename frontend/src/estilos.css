@@ -113,3 +113,12 @@ input:user-invalid, select:user-invalid { border-color: #a83b3b; box-shadow: 0 0
 .pend > div { margin-left: auto }
 .hora-item { display: inline-flex; align-items: center; gap: 4px; padding: 6px 6px 6px 16px; border: 1px solid #d6b56b; border-radius: 99px }
 .hora-item button { padding: 0 8px; color: #a83b3b }
+.chips button.cargando,
+.chips button:disabled {
+  background: #e3e6dd;
+  border-color: #c7cbbd;
+  color: #7d8276;
+  opacity: 0.6;
+  cursor: wait;
+  pointer-events: none;
+}
