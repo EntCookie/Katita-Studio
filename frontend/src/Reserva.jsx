@@ -278,8 +278,6 @@ export default function Reserva({ alTerminar }) {
         )}
 
         <p role="alert">{error}</p>
-        {guardada && error.includes("registrado") &&
-          <a className="btn ancho claro" href={`/?ver=${encodeURIComponent(guardada)}`}>Ir a mi ficha</a>}
         <button className="btn ancho">Reservar</button>
       </form>
 
