@@ -1,17 +1,30 @@
 import re
 
-
-def normalizar_telefono(valor):
-    """Devuelve el teléfono en formato +56XXXXXXXXX, o None si no es válido."""
+def normalizar_telefono(valor, solo_celular_cl=False):
     texto = (valor or "").strip()
-    digitos = re.sub(r"\D", "", texto).lstrip("0")
-    if texto.startswith("+") and not digitos.startswith("56"):  # número extranjero
+    if not texto:
+        return None
+
+    digitos = re.sub(r"\D", "", texto)
+
+    if texto.startswith("+") and not digitos.startswith("56"):
+        digitos = digitos.lstrip("0")
         return "+" + digitos if 8 <= len(digitos) <= 15 else None
-    if digitos.startswith("56") and len(digitos) >= 11:
+
+    if digitos.startswith("0056"):
+        digitos = digitos[4:]
+    elif digitos.startswith("56"):
         digitos = digitos[2:]
-    if len(digitos) == 8:  # escribió el celular sin el 9 inicial
+
+    digitos = digitos.lstrip("0")
+    if len(digitos) == 8:
         digitos = "9" + digitos
-    return "+56" + digitos if len(digitos) == 9 else None
+
+    if len(digitos) != 9:
+        return None
+    if solo_celular_cl and not digitos.startswith("9"):
+        return None
+    return "+56" + digitos
 
 def horas_activas():
     from .models import HORAS, Horario

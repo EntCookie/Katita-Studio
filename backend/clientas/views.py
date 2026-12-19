@@ -10,17 +10,26 @@ from rest_framework.decorators import action
 from rest_framework.exceptions import ValidationError
 from rest_framework.permissions import AllowAny, IsAdminUser
 from rest_framework.response import Response
-from rest_framework.views import APIView
 from rest_framework.throttling import AnonRateThrottle
+from rest_framework.views import APIView
 from rest_framework_simplejwt.views import TokenObtainPairView
 
+from .catalogo import CATALOGO
 from .models import Bloqueo, Cita, Ficha, Horario
-from .serializers import (BloqueoSerializer, CitaSerializer, FichaSerializer, HorarioSerializer,
-                          ReservaSerializer, SesionSerializer, VistaClientaSerializer)
-from .utils import CATALOGO, horas_activas
+from .serializers import (
+    BloqueoSerializer,
+    CitaSerializer,
+    FichaSerializer,
+    HorarioSerializer,
+    ReservaSerializer,
+    SesionSerializer,
+    VistaClientaSerializer,
+)
+from .utils import horas_activas
 
 OCUPADA = {"hora": ["Esa hora ya está reservada."]}
 NO_DISPONIBLE = {"hora": ["Esa hora no está disponible."]}
+TELEFONO_DUPLICADO = {"telefono": ["Ese número de teléfono ya está registrado."]}
 
 PREMIOS = [("5%", 30), ("10%", 30), ("15%", 15), ("20%", 9), ("30%", 5), ("50%", 1), ("Sorpresa", 10)]
 
@@ -37,6 +46,11 @@ PREMIOS_SORPRESA = [
 
 def bloqueada(fecha, hora):
     return Bloqueo.objects.filter(fecha=fecha).filter(Q(hora__isnull=True) | Q(hora=hora)).exists()
+
+
+def _es_error_telefono(exc):
+    msg = str(exc).lower()
+    return "telefono" in msg or "uniq_ficha_telefono" in msg
 
 
 class Reserva(APIView):
@@ -71,20 +85,15 @@ class Reserva(APIView):
         }
         if bloqueada(cita["fecha"], cita["hora"]):
             raise ValidationError(NO_DISPONIBLE)
+        if Ficha.objects.filter(telefono=d["telefono"]).exists():
+            raise ValidationError(TELEFONO_DUPLICADO)
         try:
             with transaction.atomic():
-                ficha = Ficha.objects.filter(
-                    telefono=d["telefono"],
-                    nombre__iexact=d["nombre"],
-                    apellido__iexact=d["apellido"],
-                ).first()
-                if ficha:
-                    ficha.salud = sorted(set(ficha.salud) | set(d["salud"]))
-                    ficha.save(update_fields=["salud"])
-                else:
-                    ficha = Ficha.objects.create(nueva=True, **d)
+                ficha = Ficha.objects.create(nueva=True, **d)
                 Cita.objects.create(ficha=ficha, **cita)
-        except IntegrityError:
+        except IntegrityError as exc:
+            if _es_error_telefono(exc):
+                raise ValidationError(TELEFONO_DUPLICADO)
             raise ValidationError(OCUPADA)
         return Response({"ok": True}, status=201)
 
@@ -94,14 +103,26 @@ class FichaViewSet(viewsets.ModelViewSet):
     serializer_class = FichaSerializer
     queryset = Ficha.objects.prefetch_related("citas")
 
+    def _guardar(self, serializer, **extra):
+        try:
+            with transaction.atomic():
+                serializer.save(**extra)
+        except IntegrityError as exc:
+            if _es_error_telefono(exc):
+                raise ValidationError(TELEFONO_DUPLICADO)
+            raise
+
+    def perform_create(self, serializer):
+        self._guardar(serializer)
+
     def perform_update(self, serializer):
         if serializer.validated_data.get("sellos") == 0:
             extra = {"premio": "", "premio_canjeado": False}
             if hasattr(self.get_object(), "premio_detalle"):
                 extra["premio_detalle"] = ""
-            serializer.save(**extra)
+            self._guardar(serializer, **extra)
         else:
-            serializer.save()
+            self._guardar(serializer)
 
     @action(detail=True, methods=["post"])
     def compartir(self, request, pk=None):
@@ -202,14 +223,16 @@ class Servicios(APIView):
             {"categoria": c, "servicios": [{"nombre": n, "descripcion": d} for n, d in lista]}
             for c, lista in CATALOGO.items()
         ])
-        
+
+
 class LoginThrottle(AnonRateThrottle):
     scope = "login"
 
 
 class Login(TokenObtainPairView):
     throttle_classes = [LoginThrottle]
-    
+
+
 class HorarioViewSet(viewsets.ModelViewSet):
     permission_classes = [IsAdminUser]
     serializer_class = HorarioSerializer

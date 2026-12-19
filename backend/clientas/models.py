@@ -1,5 +1,6 @@
 from django.db import models
 from .catalogo import SERVICIOS
+from .utils import normalizar_telefono
 
 HORAS = ["11:00", "15:00", "18:30", "21:00"]
 
@@ -23,6 +24,20 @@ class Ficha(models.Model):
 
     class Meta:
         ordering = ["nombre", "apellido"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["telefono"],
+                condition=models.Q(telefono__gt=""),
+                name="uniq_ficha_telefono",
+            )
+        ]
+
+    def save(self, *args, **kwargs):
+        if self.telefono:
+            normalizado = normalizar_telefono(self.telefono)
+            if normalizado:
+                self.telefono = normalizado
+        super().save(*args, **kwargs)
 
 
 class Cita(models.Model):
@@ -40,7 +55,13 @@ class Cita(models.Model):
 
     class Meta:
         ordering = ["-fecha", "-hora"]
-        constraints = [models.UniqueConstraint(fields=["fecha", "hora"], condition=models.Q(rechazada=False), name="hora_unica")]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["fecha", "hora"],
+                condition=models.Q(rechazada=False),
+                name="hora_unica",
+            )
+        ]
 
 
 class Bloqueo(models.Model):
