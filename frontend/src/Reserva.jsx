@@ -26,7 +26,7 @@ export default function Reserva({ alTerminar }) {
     const base = new Date();
     return Array.from({ length: 14 }, (_, i) => {
       const d = new Date(base);
-      d.setDate(base.getDate() + i + 1);
+      d.setDate(base.getDate() + i);
       return d;
     }).filter((d) => d.getDay() !== 0);
   }, []);
