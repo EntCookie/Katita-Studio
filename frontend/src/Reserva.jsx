@@ -15,7 +15,7 @@ export default function Reserva({ alTerminar }) {
   const [cargandoHoras, setCargandoHoras] = useState(false);
   const [salud, setSalud] = useState([]);
   const [error, setError] = useState("");
-  const [lista, setLista] = useState(false);
+  const [codigoFicha, setCodigoFicha] = useState("");
   const [confirmando, setConfirmando] = useState(false);
   const [datos, setDatos] = useState(null);
 
@@ -59,7 +59,7 @@ export default function Reserva({ alTerminar }) {
     if (!servicio) return;
     dias.slice(0, 2).forEach((d) => {
       const v = d.toLocaleDateString("en-CA");
-      pedirLibres(v).catch(() => { });
+      pedirLibres(v).catch(() => {});
     });
   }, [servicio, dias, pedirLibres]);
 
@@ -120,7 +120,7 @@ export default function Reserva({ alTerminar }) {
     setConfirmando(false);
     const retiroActivo = conRetiro && permiteRetiro(servicio, categoria);
     try {
-      await api("reservas/", "POST", {
+      const res = await api("reservas/", "POST", {
         ...datos,
         servicio,
         fecha,
@@ -130,7 +130,7 @@ export default function Reserva({ alTerminar }) {
       });
       cacheRef.current.delete(fecha);
       if (alTerminar) alTerminar();
-      else setLista(true);
+      else setCodigoFicha(res?.codigo || "ok");
     } catch (err) {
       setError(err.message);
       setHora("");
@@ -138,7 +138,7 @@ export default function Reserva({ alTerminar }) {
       try {
         const arr = await pedirLibres(fecha, { forzar: true });
         setLibres(arr);
-      } catch { }
+      } catch {}
       finally {
         setCargandoHoras(false);
       }
@@ -147,7 +147,8 @@ export default function Reserva({ alTerminar }) {
 
   const etiquetaServicio = `${servicio}${conRetiro && permiteRetiro(servicio, categoria) ? " + retiro" : ""}`;
 
-  if (lista) {
+  if (codigoFicha) {
+    const urlFicha = `${location.origin}/?ver=${encodeURIComponent(codigoFicha)}`;
     return (
       <>
         <Marca />
@@ -155,6 +156,21 @@ export default function Reserva({ alTerminar }) {
         <p className="centro">
           {etiquetaServicio}, {fecha.split("-").reverse().join("-")} a las {hora}.
         </p>
+        {codigoFicha !== "ok" && (
+          <div className="centro" style={{ marginTop: 16 }}>
+            <a className="btn ancho" href={`/?ver=${encodeURIComponent(codigoFicha)}`}>
+              Ver mi ficha
+            </a>
+            <button
+              type="button"
+              className="btn ancho claro"
+              style={{ marginTop: 8 }}
+              onClick={() => navigator.clipboard?.writeText(urlFicha).catch(() => {})}
+            >
+              Copiar enlace de mi ficha
+            </button>
+          </div>
+        )}
       </>
     );
   }
