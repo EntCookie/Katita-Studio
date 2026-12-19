@@ -58,7 +58,7 @@ export default function Panel() {
     const refrescar = () => {
       if (document.visibilityState === "visible") api("clientas/").then(setLista).catch(() => { });
     };
-    const t = setInterval(refrescar, 20000);
+    const t = setInterval(refrescar, 10000);
     document.addEventListener("visibilitychange", refrescar);
     window.addEventListener("focus", refrescar);
     return () => {

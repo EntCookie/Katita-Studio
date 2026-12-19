@@ -3,6 +3,7 @@ from .catalogo import SERVICIOS
 
 HORAS = ["11:00", "15:00", "18:30", "21:00"]
 
+
 class Ficha(models.Model):
     nombre = models.CharField(max_length=60)
     apellido = models.CharField(max_length=60)
@@ -23,10 +24,11 @@ class Ficha(models.Model):
     class Meta:
         ordering = ["nombre", "apellido"]
 
+
 class Cita(models.Model):
     ficha = models.ForeignKey(Ficha, related_name="citas", on_delete=models.CASCADE)
     fecha = models.DateField()
-        hora = models.CharField(max_length=5, null=True, blank=True)
+    hora = models.CharField(max_length=5, null=True, blank=True)
     servicio = models.CharField(max_length=80)
     monto = models.PositiveIntegerField(default=0)
     anticipo = models.PositiveIntegerField(default=0)
@@ -35,15 +37,22 @@ class Cita(models.Model):
     rechazada = models.BooleanField(default=False)
     retiro = models.BooleanField(default=False)
     finalizada = models.BooleanField(default=False)
-    
 
     class Meta:
         ordering = ["-fecha", "-hora"]
         constraints = [models.UniqueConstraint(fields=["fecha", "hora"], condition=models.Q(rechazada=False), name="hora_unica")]
 
+
 class Bloqueo(models.Model):
     fecha = models.DateField()
-    hora = models.CharField(max_length=5, null=True, blank=True, choices=[(h, h) for h in HORAS])  # null = día completo
+    hora = models.CharField(max_length=5, null=True, blank=True)  # null = día completo
 
     class Meta:
         ordering = ["fecha", "hora"]
+
+
+class Horario(models.Model):
+    hora = models.CharField(max_length=5, unique=True)
+
+    class Meta:
+        ordering = ["hora"]

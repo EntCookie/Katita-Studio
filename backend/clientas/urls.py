@@ -7,13 +7,13 @@ router = DefaultRouter()
 router.register("clientas", views.FichaViewSet)
 router.register("citas", views.CitaViewSet)
 router.register("bloqueos", views.BloqueoViewSet)
-router.register("horarios", views.HorarioViewSet)
+router.register("horarios", views.HorarioViewSet, basename="horarios")
+
 urlpatterns = [
     path("reservas/", views.Reserva.as_view()),
     path("ver/<str:codigo>/", views.VistaClienta.as_view()),
     path("ver/<str:codigo>/citas/", views.SesionClienta.as_view()),
     path("ver/<str:codigo>/ruleta/", views.RuletaClienta.as_view()),
     path("servicios/", views.Servicios.as_view()),
-    path("api/login/", Login.as_view()),
+    path("login/", Login.as_view()),
 ] + router.urls
-
