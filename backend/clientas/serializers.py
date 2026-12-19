@@ -1,7 +1,8 @@
 import re
 from django.utils import timezone
+from django.utils.dateparse import parse_date
 from rest_framework import serializers
-from .models import SERVICIOS, Bloqueo, Cita, Ficha, Horario
+from .models import SERVICIOS, Bloqueo, Cita, Ficha, Horario, HorarioDia
 from .utils import horas_activas, normalizar_telefono
 
 
@@ -11,6 +12,13 @@ def _validar_fecha_reserva(v):
     if v.weekday() == 6:
         raise serializers.ValidationError("Los domingos no hay atención.")
     return v
+
+
+def _normalizar_hora_hhmm(v):
+    m = re.fullmatch(r"(\d{1,2}):(\d{2})", str(v or "").strip())
+    if not m or int(m[1]) > 23 or int(m[2]) > 59:
+        raise serializers.ValidationError("Escribe una hora válida, por ejemplo 18:30.")
+    return f"{int(m[1]):02d}:{m[2]}"
 
 
 class TelefonoMixin:
@@ -25,9 +33,14 @@ class TelefonoMixin:
 
 class HoraMixin:
     def validate_hora(self, v):
-        if v not in horas_activas():
-            raise serializers.ValidationError("Esa hora no está disponible.")
-        return v
+        hora = _normalizar_hora_hhmm(v)
+        if hora in horas_activas():
+            return hora
+        fecha_raw = self.initial_data.get("fecha") if hasattr(self, "initial_data") else None
+        fecha = parse_date(str(fecha_raw)) if fecha_raw else None
+        if fecha and HorarioDia.objects.filter(fecha=fecha, hora=hora).exists():
+            return hora
+        raise serializers.ValidationError("Esa hora no está disponible.")
 
 
 class CitaSerializer(serializers.ModelSerializer):
@@ -127,10 +140,27 @@ class HorarioSerializer(serializers.ModelSerializer):
         extra_kwargs = {"hora": {"validators": []}}
 
     def validate_hora(self, v):
-        m = re.fullmatch(r"(\d{1,2}):(\d{2})", v.strip())
-        if not m or int(m[1]) > 23 or int(m[2]) > 59:
-            raise serializers.ValidationError("Escribe una hora válida, por ejemplo 18:30.")
-        h = f"{int(m[1]):02d}:{m[2]}"
+        h = _normalizar_hora_hhmm(v)
         if Horario.objects.filter(hora=h).exists():
             raise serializers.ValidationError("Esa hora ya existe.")
         return h
+
+
+class HorarioDiaSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = HorarioDia
+        fields = ["id", "fecha", "hora"]
+        validators = []
+
+    def validate_hora(self, v):
+        return _normalizar_hora_hhmm(v)
+
+    def validate(self, attrs):
+        fecha = attrs.get("fecha")
+        hora = attrs.get("hora")
+        if fecha and hora:
+            if hora in horas_activas():
+                raise serializers.ValidationError({"hora": ["Esa hora ya está en las horas generales."]})
+            if HorarioDia.objects.filter(fecha=fecha, hora=hora).exists():
+                raise serializers.ValidationError({"hora": ["Esa hora ya está añadida para este día."]})
+        return attrs

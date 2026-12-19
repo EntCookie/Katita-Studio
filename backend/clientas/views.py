@@ -15,11 +15,12 @@ from rest_framework.views import APIView
 from rest_framework_simplejwt.views import TokenObtainPairView
 
 from .catalogo import CATALOGO
-from .models import Bloqueo, Cita, Ficha, Horario
+from .models import Bloqueo, Cita, Ficha, Horario, HorarioDia
 from .serializers import (
     BloqueoSerializer,
     CitaSerializer,
     FichaSerializer,
+    HorarioDiaSerializer,
     HorarioSerializer,
     ReservaSerializer,
     SesionSerializer,
@@ -44,8 +45,22 @@ PREMIOS_SORPRESA = [
 ]
 
 
+def horas_para_fecha(fecha):
+    base = set(horas_activas())
+    if not fecha:
+        return sorted(base)
+    extras = set(HorarioDia.objects.filter(fecha=fecha).values_list("hora", flat=True))
+    return sorted(base | extras)
+
+
 def bloqueada(fecha, hora):
     return Bloqueo.objects.filter(fecha=fecha).filter(Q(hora__isnull=True) | Q(hora=hora)).exists()
+
+
+def hora_valida_en_fecha(fecha, hora):
+    if bloqueada(fecha, hora):
+        return False
+    return hora in set(horas_para_fecha(fecha))
 
 
 def _es_error_telefono(exc):
@@ -71,7 +86,7 @@ class Reserva(APIView):
         if bloqueos.filter(hora__isnull=True).exists():
             return Response({"libres": []})
         ocupadas |= set(bloqueos.values_list("hora", flat=True))
-        return Response({"libres": [h for h in horas_activas() if h not in ocupadas]})
+        return Response({"libres": [h for h in horas_para_fecha(fecha) if h not in ocupadas]})
 
     def post(self, request):
         s = ReservaSerializer(data=request.data)
@@ -83,7 +98,7 @@ class Reserva(APIView):
             "hora": d.pop("hora"),
             "retiro": d.pop("retiro", False),
         }
-        if bloqueada(cita["fecha"], cita["hora"]):
+        if not hora_valida_en_fecha(cita["fecha"], cita["hora"]):
             raise ValidationError(NO_DISPONIBLE)
         if Ficha.objects.filter(telefono=d["telefono"]).exists():
             raise ValidationError(TELEFONO_DUPLICADO)
@@ -170,7 +185,7 @@ class SesionClienta(APIView):
         ficha = get_object_or_404(Ficha, codigo=codigo)
         s = SesionSerializer(data=request.data)
         s.is_valid(raise_exception=True)
-        if bloqueada(s.validated_data["fecha"], s.validated_data["hora"]):
+        if not hora_valida_en_fecha(s.validated_data["fecha"], s.validated_data["hora"]):
             raise ValidationError(NO_DISPONIBLE)
         try:
             with transaction.atomic():
@@ -246,3 +261,20 @@ class HorarioViewSet(viewsets.ModelViewSet):
         if Horario.objects.count() <= 1:
             raise ValidationError({"detail": ["Debe quedar al menos una hora de atención."]})
         instance.delete()
+
+
+class HorarioDiaViewSet(viewsets.ModelViewSet):
+    permission_classes = [IsAdminUser]
+    serializer_class = HorarioDiaSerializer
+    http_method_names = ["get", "post", "delete", "head", "options"]
+
+    def get_queryset(self):
+        qs = HorarioDia.objects.all()
+        fecha = self.request.query_params.get("fecha")
+        if fecha:
+            parsed = parse_date(fecha)
+            if parsed:
+                qs = qs.filter(fecha=parsed)
+            else:
+                qs = qs.none()
+        return qs

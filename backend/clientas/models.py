@@ -77,3 +77,16 @@ class Horario(models.Model):
 
     class Meta:
         ordering = ["hora"]
+        
+class HorarioDia(models.Model):
+    fecha = models.DateField()
+    hora = models.CharField(max_length=5)  # formato "HH:MM"
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["fecha", "hora"],
+                name="uniq_horario_dia_fecha_hora",
+            )
+        ]
+        ordering = ["hora"]
