@@ -59,7 +59,7 @@ export default function Reserva({ alTerminar }) {
     if (!servicio) return;
     dias.slice(0, 2).forEach((d) => {
       const v = d.toLocaleDateString("en-CA");
-      pedirLibres(v).catch(() => {});
+      pedirLibres(v).catch(() => { });
     });
   }, [servicio, dias, pedirLibres]);
 
@@ -138,7 +138,7 @@ export default function Reserva({ alTerminar }) {
       try {
         const arr = await pedirLibres(fecha, { forzar: true });
         setLibres(arr);
-      } catch {}
+      } catch { }
       finally {
         setCargandoHoras(false);
       }
@@ -278,6 +278,8 @@ export default function Reserva({ alTerminar }) {
         )}
 
         <p role="alert">{error}</p>
+        {guardada && error.includes("registrado") &&
+          <a className="btn ancho claro" href={`/?ver=${encodeURIComponent(guardada)}`}>Ir a mi ficha</a>}
         <button className="btn ancho">Reservar</button>
       </form>
 

@@ -30,7 +30,7 @@ from .utils import horas_activas
 
 OCUPADA = {"hora": ["Esa hora ya está reservada."]}
 NO_DISPONIBLE = {"hora": ["Esa hora no está disponible."]}
-TELEFONO_DUPLICADO = {"telefono": ["Ese número de teléfono ya está registrado."]}
+TELEFONO_DUPLICADO = {"telefono": ["Ese número ya está registrado. Si ya eres clienta, entra a tu ficha para agendar una nueva cita."]}
 
 PREMIOS = [("5%", 30), ("10%", 30), ("15%", 15), ("20%", 9), ("30%", 5), ("50%", 1), ("Sorpresa", 10)]
 
@@ -102,15 +102,16 @@ class Reserva(APIView):
             raise ValidationError(NO_DISPONIBLE)
         if Ficha.objects.filter(telefono=d["telefono"]).exists():
             raise ValidationError(TELEFONO_DUPLICADO)
+        codigo_nuevo = secrets.token_urlsafe(24)
         try:
             with transaction.atomic():
-                ficha = Ficha.objects.create(nueva=True, **d)
+                ficha = Ficha.objects.create(nueva=True, codigo=codigo_nuevo, **d)
                 Cita.objects.create(ficha=ficha, **cita)
         except IntegrityError as exc:
             if _es_error_telefono(exc):
                 raise ValidationError(TELEFONO_DUPLICADO)
             raise ValidationError(OCUPADA)
-        return Response({"ok": True}, status=201)
+        return Response({"ok": True, "codigo": codigo_nuevo}, status=201)
 
 
 class FichaViewSet(viewsets.ModelViewSet):
