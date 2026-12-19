@@ -29,79 +29,84 @@ const punto = (grados, r) => {
     return `${100 + r * Math.sin(rad)} ${100 - r * Math.cos(rad)}`;
 };
 
-function calcularRotacionObjetivo(rotActual, idx, total, vueltas = 6, margenMax = 0) {
+function calcularRotacionObjetivo(rotActual, idx, total, vueltas = 6) {
     const ang = 360 / total;
     const centro = idx * ang + ang / 2;
-    const objetivoMod = ((360 - centro) % 360 + 360) % 360;
+    const objetivoMod = (((360 - centro) % 360) + 360) % 360;
     const actualMod = ((rotActual % 360) + 360) % 360;
     const delta = (objetivoMod - actualMod + 360) % 360;
-    const margen = margenMax > 0 ? (Math.random() - 0.5) * margenMax : 0;
-    return rotActual + 360 * vueltas + delta + margen;
+    const jitter = (Math.random() - 0.5) * (ang * 0.44);
+    return rotActual + 360 * vueltas + delta + jitter;
 }
 
-function RuedaSVG({ items, rot, girando, reposo = false, labelSize = 13, formatLabel = etiqueta }) {
+function RuedaSVG({
+    items,
+    rot,
+    girando,
+    reposo = false,
+    labelSize = 13,
+    formatLabel = etiqueta,
+    onFinGiro,
+}) {
     const ang = 360 / items.length;
-
-    const contenido = (
-        <svg
-            viewBox="0 0 200 200"
-            style={{
-                transform: `rotate(${rot}deg)`,
-                transition: girando ? "transform 5s cubic-bezier(.12,.6,.1,1)" : "none",
-            }}
-        >
-            {items.map((item, i) => {
-                const raw = formatLabel(item);
-                const texto = String(raw ?? "");
-                const color = typeof item === "string" ? "#e8d5b7" : (item.color ?? "#e8d5b7");
-                const partes = texto.split(" ");
-                const esDosLineas = partes.length === 2 && texto.length > 8;
-                const centro = i * ang + ang / 2;
-
-                return (
-                    <g key={`${i}-${texto}`}>
-                        <path
-                            d={`M100 100 L${punto(i * ang, 96)} A96 96 0 0 1 ${punto((i + 1) * ang, 96)} Z`}
-                            fill={color}
-                            stroke="#fff"
-                            strokeWidth="1.5"
-                        />
-                        <text
-                            transform={`rotate(${centro} 100 100)`}
-                            x="100"
-                            y="40"
-                            textAnchor="middle"
-                            dominantBaseline="middle"
-                            fontSize={labelSize}
-                            fontWeight="600"
-                            fill="#1d1b1a"
-                        >
-                            {esDosLineas ? (
-                                <>
-                                    <tspan x="100" dy="0">{partes[0]}</tspan>
-                                    <tspan x="100" dy={labelSize + 2}>{partes[1]}</tspan>
-                                </>
-                            ) : (
-                                texto
-                            )}
-                        </text>
-                    </g>
-                );
-            })}
-            <circle cx="100" cy="100" r="8" fill="#fff" stroke="#d6b56b" />
-        </svg>
-    );
 
     return (
         <div className="ruleta">
             <div className="flecha">▼</div>
-            {reposo ? (
-                <div className="ruleta-reposo">{contenido}</div>
-            ) : (
-                <div className="ruleta-reposo pausada" style={{ transform: "rotate(0deg)" }}>
-                    {contenido}
-                </div>
-            )}
+            <div className={`ruleta-reposo ${reposo ? "" : "pausada"}`.trim()}>
+                <svg
+                    viewBox="0 0 200 200"
+                    onTransitionEnd={(e) => {
+                        if (e.propertyName === "transform" && girando) {
+                            onFinGiro?.();
+                        }
+                    }}
+                    style={{
+                        transform: `rotate(${rot}deg)`,
+                        transition: girando ? "transform 5s cubic-bezier(.12,.6,.1,1)" : "none",
+                    }}
+                >
+                    {items.map((item, i) => {
+                        const raw = formatLabel(item);
+                        const texto = String(raw ?? "");
+                        const color = typeof item === "string" ? "#e8d5b7" : (item.color ?? "#e8d5b7");
+                        const partes = texto.split(" ");
+                        const esDosLineas = partes.length === 2 && texto.length > 8;
+                        const centro = i * ang + ang / 2;
+
+                        return (
+                            <g key={`${i}-${texto}`}>
+                                <path
+                                    d={`M100 100 L${punto(i * ang, 96)} A96 96 0 0 1 ${punto((i + 1) * ang, 96)} Z`}
+                                    fill={color}
+                                    stroke="#fff"
+                                    strokeWidth="1.5"
+                                />
+                                <text
+                                    transform={`rotate(${centro} 100 100)`}
+                                    x="100"
+                                    y="40"
+                                    textAnchor="middle"
+                                    dominantBaseline="middle"
+                                    fontSize={labelSize}
+                                    fontWeight="600"
+                                    fill="#1d1b1a"
+                                >
+                                    {esDosLineas ? (
+                                        <>
+                                            <tspan x="100" dy="0">{partes[0]}</tspan>
+                                            <tspan x="100" dy={labelSize + 2}>{partes[1]}</tspan>
+                                        </>
+                                    ) : (
+                                        texto
+                                    )}
+                                </text>
+                            </g>
+                        );
+                    })}
+                    <circle cx="100" cy="100" r="8" fill="#fff" stroke="#d6b56b" />
+                </svg>
+            </div>
         </div>
     );
 }
@@ -173,10 +178,10 @@ function Confeti() {
 }
 
 export default function Ruleta({ codigo, alTerminar }) {
-    const A = 360 / PREMIOS.length;
-    const A_SORPRESA = 360 / SORPRESA.length;
-
     const timersRef = useRef([]);
+    const pendienteRef = useRef(null);
+    const resueltoRef = useRef(false);
+
     const [rot, setRot] = useState(0);
     const [girando, setGirando] = useState(false);
     const [premio, setPremio] = useState(null);
@@ -186,67 +191,90 @@ export default function Ruleta({ codigo, alTerminar }) {
     const [mostrarSorpresa, setMostrarSorpresa] = useState(false);
     const [rotSorpresa, setRotSorpresa] = useState(0);
     const [girandoSorpresa, setGirandoSorpresa] = useState(false);
+    const sorpresaResueltaRef = useRef(false);
 
-    useEffect(() => {
-        return () => {
-            timersRef.current.forEach(clearTimeout);
-        };
-    }, []);
+    const limpiarTimers = () => {
+        timersRef.current.forEach(clearTimeout);
+        timersRef.current = [];
+    };
+
+    useEffect(() => () => limpiarTimers(), []);
+
+    const finalizarGiroPrincipal = () => {
+        if (resueltoRef.current) return;
+        resueltoRef.current = true;
+        limpiarTimers();
+        setGirando(false);
+
+        const d = pendienteRef.current;
+        if (!d) return;
+        const idx = typeof d.indice === "number" ? d.indice : PREMIOS.length - 1;
+        const elegido = d.premio ?? PREMIOS[idx]?.label ?? "Premio";
+        if (elegido === "Sorpresa") {
+            setPendienteSorpresa({
+                indice: typeof d.sorpresa_indice === "number" ? d.sorpresa_indice : 0,
+                premio: d.sorpresa_premio ?? SORPRESA[0].label,
+            });
+            setMostrarSorpresa(true);
+        } else {
+            setPremio(elegido);
+        }
+    };
 
     async function girar() {
+        if (girando) return;
         setError("");
         setGirando(true);
+        resueltoRef.current = false;
+        pendienteRef.current = null;
+        limpiarTimers();
+
         try {
             const d = await api(`ver/${codigo}/ruleta/`, "POST");
+            pendienteRef.current = d;
             const idx = typeof d.indice === "number" ? d.indice : PREMIOS.length - 1;
-            const siguienteRot = calcularRotacionObjetivo(rot, idx, PREMIOS.length, 6, A - 16);
+            const siguienteRot = calcularRotacionObjetivo(rot, idx, PREMIOS.length, 6);
 
             requestAnimationFrame(() => {
                 setRot(siguienteRot);
             });
 
-            const t = setTimeout(() => {
-                setGirando(false);
-                const elegido = d.premio ?? PREMIOS[idx]?.label ?? "Premio";
-                if (elegido === "Sorpresa") {
-                    setPendienteSorpresa({
-                        indice: typeof d.sorpresa_indice === "number" ? d.sorpresa_indice : 0,
-                        premio: d.sorpresa_premio ?? SORPRESA[0].label,
-                    });
-                    setMostrarSorpresa(true);
-                } else {
-                    setPremio(elegido);
-                }
-            }, 5100);
-            timersRef.current.push(t);
+            const respaldo = setTimeout(finalizarGiroPrincipal, 5600);
+            timersRef.current.push(respaldo);
         } catch (e) {
             setError(e.message);
             setGirando(false);
         }
     }
 
+    const finalizarGiroSorpresa = () => {
+        if (sorpresaResueltaRef.current || !pendienteSorpresa) return;
+        sorpresaResueltaRef.current = true;
+        limpiarTimers();
+        setMostrarSorpresa(false);
+        setGirandoSorpresa(false);
+        setPremio(pendienteSorpresa.premio);
+    };
+
     function girarSorpresa() {
         if (girandoSorpresa || !pendienteSorpresa) return;
         setGirandoSorpresa(true);
-        const idx = pendienteSorpresa.indice;
+        sorpresaResueltaRef.current = false;
+        limpiarTimers();
+
         const siguienteRot = calcularRotacionObjetivo(
             rotSorpresa,
-            idx,
+            pendienteSorpresa.indice,
             SORPRESA.length,
-            6,
-            A_SORPRESA - 14
+            6
         );
 
         requestAnimationFrame(() => {
             setRotSorpresa(siguienteRot);
         });
 
-        const t = setTimeout(() => {
-            setMostrarSorpresa(false);
-            setGirandoSorpresa(false);
-            setPremio(pendienteSorpresa.premio);
-        }, 5100);
-        timersRef.current.push(t);
+        const respaldo = setTimeout(finalizarGiroSorpresa, 5600);
+        timersRef.current.push(respaldo);
     }
 
     const cerrarPremio = () => {
@@ -270,6 +298,7 @@ export default function Ruleta({ codigo, alTerminar }) {
                 reposo={!girando && !premio && !mostrarSorpresa}
                 labelSize={11}
                 formatLabel={item => item.label}
+                onFinGiro={finalizarGiroPrincipal}
             />
 
             <button className="btn ancho" disabled={girando} onClick={girar}>
@@ -289,6 +318,7 @@ export default function Ruleta({ codigo, alTerminar }) {
                             reposo={!girandoSorpresa}
                             labelSize={7.5}
                             formatLabel={etiqueta}
+                            onFinGiro={finalizarGiroSorpresa}
                         />
                         <div className="acciones">
                             <button className="btn ancho" disabled={girandoSorpresa} onClick={girarSorpresa}>

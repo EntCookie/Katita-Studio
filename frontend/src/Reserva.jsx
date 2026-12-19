@@ -16,6 +16,7 @@ export default function Reserva({ alTerminar }) {
   const [salud, setSalud] = useState([]);
   const [error, setError] = useState("");
   const [codigoFicha, setCodigoFicha] = useState("");
+  const [copiado, setCopiado] = useState(false);
   const [confirmando, setConfirmando] = useState(false);
   const [datos, setDatos] = useState(null);
 
@@ -157,17 +158,33 @@ export default function Reserva({ alTerminar }) {
           {etiquetaServicio}, {fecha.split("-").reverse().join("-")} a las {hora}.
         </p>
         {codigoFicha !== "ok" && (
-          <div className="centro" style={{ marginTop: 16 }}>
-            <a className="btn ancho" href={`/?ver=${encodeURIComponent(codigoFicha)}`}>
+          <div
+            style={{
+              display: "flex",
+              flexDirection: "column",
+              gap: 12,
+              marginTop: 20,
+            }}
+          >
+            <a
+              className="btn ancho"
+              href={`/?ver=${encodeURIComponent(codigoFicha)}`}
+              style={{ textAlign: "center", textDecoration: "none", boxSizing: "border-box" }}
+            >
               Ver mi ficha
             </a>
             <button
               type="button"
               className="btn ancho claro"
-              style={{ marginTop: 8 }}
-              onClick={() => navigator.clipboard?.writeText(urlFicha).catch(() => {})}
+              style={{ boxSizing: "border-box" }}
+              onClick={() => {
+                navigator.clipboard?.writeText(urlFicha).then(() => {
+                  setCopiado(true);
+                  setTimeout(() => setCopiado(false), 2000);
+                }).catch(() => {});
+              }}
             >
-              Copiar enlace de mi ficha
+              {copiado ? "¡Enlace copiado!" : "Copiar enlace de mi ficha"}
             </button>
           </div>
         )}

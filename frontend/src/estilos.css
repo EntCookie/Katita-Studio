@@ -81,7 +81,7 @@ td input[type="checkbox"] { width: 17px; height: 17px; padding: 0; accent-color:
 textarea { width: 100%; padding: 10px 12px; border: 1.5px solid #d6b56b; border-radius: 10px; font: 16px Montserrat, sans-serif; outline: none; transition: border-color 0.15s ease, box-shadow 0.15s ease }
 .ruleta { position: relative; width: min(100%, 400px); margin: 16px auto }
 textarea:focus { border-color: #6b7044; box-shadow: 0 0 0 3px rgba(107, 112, 68, 0.18) }
-.ruleta svg { display: block; width: 100% }
+.ruleta svg { display: block; width: 100%; transform-origin: 50% 50% }
 .flecha { position: absolute; top: -14px; left: 50%; transform: translateX(-50%); color: #a83b3b; font-size: 26px; z-index: 1 }
 .servicio { display: block; width: 100%; text-align: left; padding: 12px 14px; margin: 8px 0; background: #F7F4EC; border: 1.5px solid #B39760; border-radius: 14px }
 .servicio.on { border-color: #243832; background: #E5EBD9; box-shadow: 0 0 0 2px rgba(36, 56, 50, 0.16) }
@@ -99,8 +99,9 @@ input:user-invalid, select:user-invalid { border-color: #a83b3b; box-shadow: 0 0
 .premio-texto { font-size: 20px; font-weight: 600; color: #6b7044; margin: 0 0 20px }
 @keyframes popPremio { from { transform: scale(0.85); opacity: 0 } to { transform: scale(1); opacity: 1 } }
 @keyframes ruleta-reposo { from { transform: rotate(0deg) } to { transform: rotate(360deg) } }
-.ruleta-reposo { display: inline-block; width: 100%; height: 100%; animation: ruleta-reposo 24s linear infinite }
-.ruleta-reposo.pausada { animation-play-state: paused }
+.ruleta-reposo { display: block; width: 100%; height: 100% }
+.ruleta-reposo:not(.pausada) { animation: ruleta-reposo 24s linear infinite }
+.ruleta-reposo.pausada { animation: none; transform: rotate(0deg) }
 .retiro-box { display: flex; align-items: center; gap: 12px; margin-top: 12px; padding: 12px 16px; border: 1.5px solid #a9822f; border-radius: 14px; background: #e8dfd0; cursor: pointer; text-transform: none; letter-spacing: normal }
 .retiro-box input[type="checkbox"] { flex: 0 0 18px; width: 18px; height: 18px; min-width: 18px; max-width: 18px; margin: 0; padding: 0; accent-color: #243832 }
 .retiro-box > span { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 }
@@ -113,43 +114,9 @@ input:user-invalid, select:user-invalid { border-color: #a83b3b; box-shadow: 0 0
 .pend > div { margin-left: auto }
 .hora-item { display: inline-flex; align-items: center; gap: 4px; padding: 6px 6px 6px 16px; border: 1px solid #d6b56b; border-radius: 99px }
 .hora-item button { padding: 0 8px; color: #a83b3b }
-.chips button.cargando,
-.chips button:disabled {
-  background: #e3e6dd;
-  border-color: #c7cbbd;
-  color: #7d8276;
-  opacity: 0.6;
-  cursor: wait;
-  pointer-events: none;
-}
-.nueva-hora-fila {
-  display: flex;
-  align-items: flex-end;
-  gap: 12px;
-  margin-top: 10px;
-}
-
-.nueva-hora-fila label {
-  flex: 1 1 0;
-  min-width: 0;
-  margin: 0;
-}
-
-.nueva-hora-fila .btn {
-  flex: 0 0 auto;
-  height: 44px;
-  white-space: nowrap;
-}
-
-.horas-dia-extra {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  margin-top: 12px;
-}
-
-.horas-dia-extra input[type="time"] {
-  width: auto;
-  min-width: 130px;
-}
+.chips button.cargando, .chips button:disabled { background: #e3e6dd; border-color: #c7cbbd; color: #7d8276; opacity: 0.6; cursor: wait; pointer-events: none }
+.nueva-hora-fila { display: flex; align-items: flex-end; gap: 12px; margin-top: 10px }
+.nueva-hora-fila label { flex: 1 1 0; min-width: 0; margin: 0 }
+.nueva-hora-fila .btn { flex: 0 0 auto; height: 44px; white-space: nowrap }
+.horas-dia-extra { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px }
+.horas-dia-extra input[type="time"] { width: auto; min-width: 130px }
