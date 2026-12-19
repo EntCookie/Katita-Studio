@@ -1,7 +1,8 @@
+import re
 from django.utils import timezone
 from rest_framework import serializers
-from .models import HORAS, SERVICIOS, Bloqueo, Cita, Ficha
-from .utils import normalizar_telefono
+from .models import SERVICIOS, Bloqueo, Cita, Ficha, Horario
+from .utils import horas_activas, normalizar_telefono
 
 class CitaSerializer(serializers.ModelSerializer):
     class Meta:
@@ -23,6 +24,11 @@ class FichaSerializer(serializers.ModelSerializer):  # solo dueña
     class Meta:
         model = Ficha
         fields = "__all__"
+        
+def validar_hora(self, v):
+    if v not in horas_activas():
+        raise serializers.ValidationError("Esa hora no está disponible.")
+    return v
 
 class ReservaSerializer(serializers.Serializer):  # formulario público
     nombre = serializers.CharField(max_length=60)
@@ -33,7 +39,8 @@ class ReservaSerializer(serializers.Serializer):  # formulario público
     salud = serializers.ListField(child=serializers.CharField(max_length=120), max_length=40, default=list)
     servicio = serializers.ChoiceField(choices=SERVICIOS)
     fecha = serializers.DateField()
-    hora = serializers.ChoiceField(choices=HORAS)
+    hora = serializers.CharField(max_length=5)
+    validate_hora = validar_hora
     validate_telefono = validar_telefono
     retiro = serializers.BooleanField(required=False, default=False)
 
@@ -59,7 +66,8 @@ class VistaClientaSerializer(serializers.ModelSerializer):
 class SesionSerializer(serializers.Serializer):
     servicio = serializers.ChoiceField(choices=SERVICIOS)
     fecha = serializers.DateField()
-    hora = serializers.ChoiceField(choices=HORAS)
+    hora = serializers.CharField(max_length=5)
+    validate_hora = validar_hora
     validate_fecha = ReservaSerializer.validate_fecha
     retiro = serializers.BooleanField(required=False, default=False)
     
@@ -67,3 +75,18 @@ class BloqueoSerializer(serializers.ModelSerializer):
     class Meta:
         model = Bloqueo
         fields = "__all__"
+        
+class HorarioSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Horario
+        fields = ["id", "hora"]
+        extra_kwargs = {"hora": {"validators": []}}
+
+    def validate_hora(self, v):
+        m = re.fullmatch(r"(\d{1,2}):(\d{2})", v.strip())
+        if not m or int(m[1]) > 23 or int(m[2]) > 59:
+            raise serializers.ValidationError("Escribe una hora válida, por ejemplo 18:30.")
+        h = f"{int(m[1]):02d}:{m[2]}"
+        if Horario.objects.filter(hora=h).exists():
+            raise serializers.ValidationError("Esa hora ya existe.")
+        return h

@@ -7,6 +7,7 @@ router = DefaultRouter()
 router.register("clientas", views.FichaViewSet)
 router.register("citas", views.CitaViewSet)
 router.register("bloqueos", views.BloqueoViewSet)
+router.register("horarios", views.HorarioViewSet)
 urlpatterns = [
     path("reservas/", views.Reserva.as_view()),
     path("ver/<str:codigo>/", views.VistaClienta.as_view()),

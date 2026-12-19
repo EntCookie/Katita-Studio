@@ -42,8 +42,6 @@ export default function Panel() {
   const porFinalizar = activas.filter(t => inicio(t) <= ahora).sort(porHora);
   const realizadas = conCliente(t => t.finalizada && !t.rechazada).sort((a, b) => porHora(b, a));
   const finalizar = id => api(`citas/${id}/`, "PATCH", { finalizada: true }).then(cargar).catch(e => setAviso(e.message));
-
-  const confirmar = id => api(`citas/${id}/`, "PATCH", { confirmada: true }).then(cargar).catch(e => setAviso(e.message));
   const rechazar = id => api(`citas/${id}/`, "PATCH", { rechazada: true }).then(cargar).catch(e => setAviso(e.message));
 
   const salir = () => { localStorage.removeItem("token"); location.reload(); };
@@ -57,10 +55,18 @@ export default function Panel() {
   }, [pendientes.length]);
 
   useEffect(() => {
-    if (c) return;
-    const t = setInterval(() => { if (document.visibilityState === "visible") cargar(); }, 60000);
-    return () => clearInterval(t);
-  }, [c]);
+    const refrescar = () => {
+      if (document.visibilityState === "visible") api("clientas/").then(setLista).catch(() => { });
+    };
+    const t = setInterval(refrescar, 20000);
+    document.addEventListener("visibilitychange", refrescar);
+    window.addEventListener("focus", refrescar);
+    return () => {
+      clearInterval(t);
+      document.removeEventListener("visibilitychange", refrescar);
+      window.removeEventListener("focus", refrescar);
+    };
+  }, []);
 
   if (c) return <><button className="link" onClick={() => setSel(null)}>‹ Clientas</button><Ficha key={c.id} c={c} cargar={cargar} /></>;
 
@@ -94,7 +100,7 @@ export default function Panel() {
           <span><b>{t.cliente.nombre} {t.cliente.apellido}</b>
             <small>{t.servicio} · {fmt(t.fecha)} · {t.hora || "—"}</small></span>
           <div>
-            <button className="btn" onClick={() => confirmar(t.id)}>Confirmar</button>
+            <button className="btn" onClick={() => setConfirmandoCita(t)}>Confirmar</button>
             <button className="link" onClick={() => setRechazando(t)}>Rechazar</button>
           </div>
         </div>)}
@@ -104,7 +110,7 @@ export default function Panel() {
         {porFinalizar.map(t => <div key={t.id} className="pend">
           <span><b>{t.cliente.nombre} {t.cliente.apellido}</b>
             <small>{t.servicio} · {fmt(t.fecha)} · {t.hora || "—"}</small></span>
-          <button className="btn" onClick={() => setConfirmandoCita(t)}>Confirmar</button>
+          <button className="btn" onClick={() => setFinalizando(t)}>Finalizar</button>
         </div>)}
       </>}
 

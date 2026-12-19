@@ -14,16 +14,10 @@ from rest_framework.views import APIView
 from rest_framework.throttling import AnonRateThrottle
 from rest_framework_simplejwt.views import TokenObtainPairView
 
-from .catalogo import CATALOGO
-from .models import HORAS, Bloqueo, Cita, Ficha
-from .serializers import (
-    BloqueoSerializer,
-    CitaSerializer,
-    FichaSerializer,
-    ReservaSerializer,
-    SesionSerializer,
-    VistaClientaSerializer,
-)
+from .models import Bloqueo, Cita, Ficha, Horario
+from .serializers import (BloqueoSerializer, CitaSerializer, FichaSerializer, HorarioSerializer,
+                          ReservaSerializer, SesionSerializer, VistaClientaSerializer)
+from .utils import horas_activas
 
 OCUPADA = {"hora": ["Esa hora ya está reservada."]}
 NO_DISPONIBLE = {"hora": ["Esa hora no está disponible."]}
@@ -63,7 +57,7 @@ class Reserva(APIView):
         if bloqueos.filter(hora__isnull=True).exists():
             return Response({"libres": []})
         ocupadas |= set(bloqueos.values_list("hora", flat=True))
-        return Response({"libres": [h for h in HORAS if h not in ocupadas]})
+        return Response({"libres": [h for h in horas_activas() if h not in ocupadas]})
 
     def post(self, request):
         s = ReservaSerializer(data=request.data)
@@ -215,3 +209,17 @@ class LoginThrottle(AnonRateThrottle):
 
 class Login(TokenObtainPairView):
     throttle_classes = [LoginThrottle]
+    
+class HorarioViewSet(viewsets.ModelViewSet):
+    permission_classes = [IsAdminUser]
+    serializer_class = HorarioSerializer
+    http_method_names = ["get", "post", "delete", "head", "options"]
+
+    def get_queryset(self):
+        horas_activas()
+        return Horario.objects.all()
+
+    def perform_destroy(self, instance):
+        if Horario.objects.count() <= 1:
+            raise ValidationError({"detail": ["Debe quedar al menos una hora de atención."]})
+        instance.delete()

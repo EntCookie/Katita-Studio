@@ -26,7 +26,7 @@ class Ficha(models.Model):
 class Cita(models.Model):
     ficha = models.ForeignKey(Ficha, related_name="citas", on_delete=models.CASCADE)
     fecha = models.DateField()
-    hora = models.CharField(max_length=5, null=True, blank=True, choices=[(h, h) for h in HORAS])
+        hora = models.CharField(max_length=5, null=True, blank=True)
     servicio = models.CharField(max_length=80)
     monto = models.PositiveIntegerField(default=0)
     anticipo = models.PositiveIntegerField(default=0)
@@ -35,6 +35,7 @@ class Cita(models.Model):
     rechazada = models.BooleanField(default=False)
     retiro = models.BooleanField(default=False)
     finalizada = models.BooleanField(default=False)
+    
 
     class Meta:
         ordering = ["-fecha", "-hora"]
