@@ -32,7 +32,7 @@ function Acceso({ entrar }) {
 }
 
 export default function App() {
-  const [token, setToken] = leer("token")
+  const [token, setToken] = useState(leer("token"));
   const params = new URLSearchParams(location.search);
   const codigo = params.get("ver");
   const publica = params.has("reservar");
@@ -41,7 +41,7 @@ export default function App() {
       {codigo ? <Vista codigo={codigo} />
         : publica ? <Reserva />
           : token ? <Panel />
-            : <Acceso entrar={() => setToken(localStorage.getItem("token"))} />}
+            : <Acceso entrar={() => setToken(leer("token"))} />}
     </div>
   );
 }
