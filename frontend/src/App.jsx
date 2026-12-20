@@ -4,14 +4,16 @@ import { Marca } from "./comun.jsx";
 import Panel from "./Panel.jsx";
 import Reserva from "./Reserva.jsx";
 import Vista from "./Vista.jsx";
+import { guardar, leer } from "./sesion.js";
 
 function Acceso({ entrar }) {
   const [error, setError] = useState("");
   async function enviar(e) {
     e.preventDefault();
+    const { recordar, ...credenciales } = Object.fromEntries(new FormData(e.target));
     try {
-      const d = await api("login/", "POST", Object.fromEntries(new FormData(e.target)));
-      localStorage.setItem("token", d.access);
+      const d = await api("login/", "POST", credenciales);
+      guardar(d.access, d.refresh, recordar === "on");
       entrar();
     } catch (err) { setError(err.message); }
   }
@@ -21,6 +23,7 @@ function Acceso({ entrar }) {
       <form onSubmit={enviar}>
         <label>Usuario<input name="username" required /></label>
         <label>Contraseña<input name="password" type="password" required /></label>
+        <label className="chk"><input type="checkbox" name="recordar" defaultChecked />Mantener la sesión iniciada</label>
         <p role="alert">{error}</p>
         <button className="btn ancho">Ingresar</button>
       </form>
@@ -29,7 +32,7 @@ function Acceso({ entrar }) {
 }
 
 export default function App() {
-  const [token, setToken] = useState(localStorage.getItem("token"));
+  const [token, setToken] = leer("token")
   const params = new URLSearchParams(location.search);
   const codigo = params.get("ver");
   const publica = params.has("reservar");
@@ -37,8 +40,8 @@ export default function App() {
     <div className="hoja">
       {codigo ? <Vista codigo={codigo} />
         : publica ? <Reserva />
-        : token ? <Panel />
-        : <Acceso entrar={() => setToken(localStorage.getItem("token"))} />}
+          : token ? <Panel />
+            : <Acceso entrar={() => setToken(localStorage.getItem("token"))} />}
     </div>
   );
 }

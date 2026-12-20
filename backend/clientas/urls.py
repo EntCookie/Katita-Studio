@@ -2,6 +2,7 @@ from django.urls import path
 from rest_framework.routers import DefaultRouter
 from . import views
 from clientas.views import Login
+from rest_framework_simplejwt.views import TokenRefreshView
 
 router = DefaultRouter()
 router.register("clientas", views.FichaViewSet)

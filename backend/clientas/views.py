@@ -27,12 +27,26 @@ from .serializers import (
     VistaClientaSerializer,
 )
 from .utils import horas_activas
+from . import avisos
+from .models import Suscripcion
 
 OCUPADA = {"hora": ["Esa hora ya está reservada."]}
 NO_DISPONIBLE = {"hora": ["Esa hora no está disponible."]}
-TELEFONO_DUPLICADO = {"telefono": ["Ese número ya está registrado. Si ya eres clienta, entra a tu ficha para agendar una nueva cita."]}
+TELEFONO_DUPLICADO = {
+    "telefono": [
+        "Ese número ya está registrado. Si ya eres clienta, entra a tu ficha para agendar una nueva cita."
+    ]
+}
 
-PREMIOS = [("5%", 30), ("10%", 30), ("15%", 15), ("20%", 9), ("30%", 5), ("50%", 1), ("Sorpresa", 10)]
+PREMIOS = [
+    ("5%", 30),
+    ("10%", 30),
+    ("15%", 15),
+    ("20%", 9),
+    ("30%", 5),
+    ("50%", 1),
+    ("Sorpresa", 10),
+]
 
 PREMIOS_SORPRESA = [
     ("Diseño uñas", 2),
@@ -54,7 +68,11 @@ def horas_para_fecha(fecha):
 
 
 def bloqueada(fecha, hora):
-    return Bloqueo.objects.filter(fecha=fecha).filter(Q(hora__isnull=True) | Q(hora=hora)).exists()
+    return (
+        Bloqueo.objects.filter(fecha=fecha)
+        .filter(Q(hora__isnull=True) | Q(hora=hora))
+        .exists()
+    )
 
 
 def hora_valida_en_fecha(fecha, hora):
@@ -78,15 +96,23 @@ class Reserva(APIView):
         except ValueError:
             fecha = None
         ocupadas = (
-            set(Cita.objects.filter(fecha=fecha, rechazada=False).values_list("hora", flat=True))
+            set(
+                Cita.objects.filter(fecha=fecha, rechazada=False).values_list(
+                    "hora", flat=True
+                )
+            )
             if fecha
             else set()
         )
-        bloqueos = Bloqueo.objects.filter(fecha=fecha) if fecha else Bloqueo.objects.none()
+        bloqueos = (
+            Bloqueo.objects.filter(fecha=fecha) if fecha else Bloqueo.objects.none()
+        )
         if bloqueos.filter(hora__isnull=True).exists():
             return Response({"libres": []})
         ocupadas |= set(bloqueos.values_list("hora", flat=True))
-        return Response({"libres": [h for h in horas_para_fecha(fecha) if h not in ocupadas]})
+        return Response(
+            {"libres": [h for h in horas_para_fecha(fecha) if h not in ocupadas]}
+        )
 
     def post(self, request):
         s = ReservaSerializer(data=request.data)
@@ -111,6 +137,10 @@ class Reserva(APIView):
             if _es_error_telefono(exc):
                 raise ValidationError(TELEFONO_DUPLICADO)
             raise ValidationError(OCUPADA)
+            avisos.avisar_duena(
+                "Nueva reserva",
+                f"{d['nombre']} {d['apellido']} · {cita['servicio']} · {cita['fecha'].strftime('%d-%m-%Y')} {cita['hora']}",
+            )
         return Response({"ok": True, "codigo": codigo_nuevo}, status=201)
 
 
@@ -186,13 +216,20 @@ class SesionClienta(APIView):
         ficha = get_object_or_404(Ficha, codigo=codigo)
         s = SesionSerializer(data=request.data)
         s.is_valid(raise_exception=True)
-        if not hora_valida_en_fecha(s.validated_data["fecha"], s.validated_data["hora"]):
+        if not hora_valida_en_fecha(
+            s.validated_data["fecha"], s.validated_data["hora"]
+        ):
             raise ValidationError(NO_DISPONIBLE)
         try:
             with transaction.atomic():
                 Cita.objects.create(ficha=ficha, **s.validated_data)
         except IntegrityError:
             raise ValidationError(OCUPADA)
+            avisos.avisar_duena(
+                "Nueva cita",
+                f"{ficha.nombre} {ficha.apellido} · {s.validated_data['servicio']} · "
+                f"{s.validated_data['fecha'].strftime('%d-%m-%Y')} {s.validated_data['hora']}",
+            )
         return Response({"ok": True}, status=201)
 
 
@@ -205,9 +242,13 @@ class RuletaClienta(APIView):
         with transaction.atomic():
             ficha = get_object_or_404(Ficha.objects.select_for_update(), codigo=codigo)
             if ficha.sellos < 10:
-                raise ValidationError({"detail": ["Completa tu tarjeta para girar la ruleta."]})
+                raise ValidationError(
+                    {"detail": ["Completa tu tarjeta para girar la ruleta."]}
+                )
             if ficha.premio:
-                raise ValidationError({"detail": ["Ya giraste la ruleta con esta tarjeta."]})
+                raise ValidationError(
+                    {"detail": ["Ya giraste la ruleta con esta tarjeta."]}
+                )
 
             i = rng.choices(range(len(PREMIOS)), weights=[p[1] for p in PREMIOS])[0]
             premio_base = PREMIOS[i][0]
@@ -215,7 +256,10 @@ class RuletaClienta(APIView):
 
             payload = {"premio": premio_base, "indice": i}
             if premio_base == "Sorpresa":
-                j = rng.choices(range(len(PREMIOS_SORPRESA)), weights=[p[1] for p in PREMIOS_SORPRESA])[0]
+                j = rng.choices(
+                    range(len(PREMIOS_SORPRESA)),
+                    weights=[p[1] for p in PREMIOS_SORPRESA],
+                )[0]
                 detalle = PREMIOS_SORPRESA[j][0]
                 if hasattr(ficha, "premio_detalle"):
                     ficha.premio_detalle = detalle
@@ -235,10 +279,15 @@ class Servicios(APIView):
     authentication_classes = []
 
     def get(self, request):
-        return Response([
-            {"categoria": c, "servicios": [{"nombre": n, "descripcion": d} for n, d in lista]}
-            for c, lista in CATALOGO.items()
-        ])
+        return Response(
+            [
+                {
+                    "categoria": c,
+                    "servicios": [{"nombre": n, "descripcion": d} for n, d in lista],
+                }
+                for c, lista in CATALOGO.items()
+            ]
+        )
 
 
 class LoginThrottle(AnonRateThrottle):
@@ -260,7 +309,9 @@ class HorarioViewSet(viewsets.ModelViewSet):
 
     def perform_destroy(self, instance):
         if Horario.objects.count() <= 1:
-            raise ValidationError({"detail": ["Debe quedar al menos una hora de atención."]})
+            raise ValidationError(
+                {"detail": ["Debe quedar al menos una hora de atención."]}
+            )
         instance.delete()
 
 
@@ -279,3 +330,20 @@ class HorarioDiaViewSet(viewsets.ModelViewSet):
             else:
                 qs = qs.none()
         return qs
+
+
+class SuscribirPush(APIView):
+    permission_classes = [IsAdminUser]
+
+    def post(self, request):
+        d = request.data
+        claves = d.get("keys") or {}
+        if not (d.get("endpoint") and claves.get("p256dh") and claves.get("auth")):
+            raise ValidationError({"detail": ["Suscripción inválida."]})
+        Suscripcion.objects.update_or_create(
+            endpoint=d["endpoint"], defaults={"p256dh": claves["p256dh"], "auth": claves["auth"]})
+        return Response({"ok": True}, status=201)
+
+    def delete(self, request):
+        Suscripcion.objects.filter(endpoint=request.data.get("endpoint", "")).delete()
+        return Response(status=204)

@@ -90,3 +90,9 @@ class HorarioDia(models.Model):
             )
         ]
         ordering = ["hora"]
+        
+class Suscripcion(models.Model):
+    endpoint = models.TextField(unique=True)
+    p256dh = models.CharField(max_length=200)
+    auth = models.CharField(max_length=100)
+    creada = models.DateTimeField(auto_now_add=True)

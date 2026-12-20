@@ -3,6 +3,7 @@ import { api } from "./api";
 import Bloqueos from "./Bloqueos.jsx";
 import { Confirmar, ConfirmarCita, Marca } from "./comun.jsx";
 import Ficha from "./Ficha.jsx";
+import { cerrar } from "./sesion.js";
 
 export default function Panel() {
   const [lista, setLista] = useState([]);
@@ -44,7 +45,7 @@ export default function Panel() {
   const finalizar = id => api(`citas/${id}/`, "PATCH", { finalizada: true }).then(cargar).catch(e => setAviso(e.message));
   const rechazar = id => api(`citas/${id}/`, "PATCH", { rechazada: true }).then(cargar).catch(e => setAviso(e.message));
 
-  const salir = () => { localStorage.removeItem("token"); location.reload(); };
+  const salir = () => { cerrar(); location.reload(); };
   const copiar = () => {
     const link = `${location.origin}/?reservar`;
     navigator.clipboard.writeText(link).then(() => setAviso("Link copiado")).catch(() => setAviso(link));
