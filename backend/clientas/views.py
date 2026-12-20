@@ -14,8 +14,9 @@ from rest_framework.throttling import AnonRateThrottle
 from rest_framework.views import APIView
 from rest_framework_simplejwt.views import TokenObtainPairView
 
+from . import avisos
 from .catalogo import CATALOGO
-from .models import Bloqueo, Cita, Ficha, Horario, HorarioDia
+from .models import Bloqueo, Cita, Ficha, Horario, HorarioDia, Suscripcion
 from .serializers import (
     BloqueoSerializer,
     CitaSerializer,
@@ -27,8 +28,6 @@ from .serializers import (
     VistaClientaSerializer,
 )
 from .utils import horas_activas
-from . import avisos
-from .models import Suscripcion
 
 OCUPADA = {"hora": ["Esa hora ya está reservada."]}
 NO_DISPONIBLE = {"hora": ["Esa hora no está disponible."]}
@@ -91,24 +90,20 @@ class Reserva(APIView):
     authentication_classes = []
 
     def get(self, request):
-        try:
-            fecha = parse_date(request.query_params.get("fecha", ""))
-        except ValueError:
-            fecha = None
-        ocupadas = (
-            set(
-                Cita.objects.filter(fecha=fecha, rechazada=False).values_list(
-                    "hora", flat=True
-                )
+        raw_fecha = request.query_params.get("fecha", "")
+        fecha = parse_date(raw_fecha) if raw_fecha else None
+        if not fecha:
+            return Response({"libres": []})
+
+        ocupadas = set(
+            Cita.objects.filter(fecha=fecha, rechazada=False).values_list(
+                "hora", flat=True
             )
-            if fecha
-            else set()
         )
-        bloqueos = (
-            Bloqueo.objects.filter(fecha=fecha) if fecha else Bloqueo.objects.none()
-        )
+        bloqueos = Bloqueo.objects.filter(fecha=fecha)
         if bloqueos.filter(hora__isnull=True).exists():
             return Response({"libres": []})
+
         ocupadas |= set(bloqueos.values_list("hora", flat=True))
         return Response(
             {"libres": [h for h in horas_para_fecha(fecha) if h not in ocupadas]}
@@ -128,6 +123,7 @@ class Reserva(APIView):
             raise ValidationError(NO_DISPONIBLE)
         if Ficha.objects.filter(telefono=d["telefono"]).exists():
             raise ValidationError(TELEFONO_DUPLICADO)
+
         codigo_nuevo = secrets.token_urlsafe(24)
         try:
             with transaction.atomic():
@@ -137,10 +133,15 @@ class Reserva(APIView):
             if _es_error_telefono(exc):
                 raise ValidationError(TELEFONO_DUPLICADO)
             raise ValidationError(OCUPADA)
+
+        try:
             avisos.avisar_duena(
                 "Nueva reserva",
                 f"{d['nombre']} {d['apellido']} · {cita['servicio']} · {cita['fecha'].strftime('%d-%m-%Y')} {cita['hora']}",
             )
+        except Exception:
+            pass
+
         return Response({"ok": True, "codigo": codigo_nuevo}, status=201)
 
 
@@ -220,16 +221,22 @@ class SesionClienta(APIView):
             s.validated_data["fecha"], s.validated_data["hora"]
         ):
             raise ValidationError(NO_DISPONIBLE)
+
         try:
             with transaction.atomic():
                 Cita.objects.create(ficha=ficha, **s.validated_data)
         except IntegrityError:
             raise ValidationError(OCUPADA)
+
+        try:
             avisos.avisar_duena(
                 "Nueva cita",
                 f"{ficha.nombre} {ficha.apellido} · {s.validated_data['servicio']} · "
                 f"{s.validated_data['fecha'].strftime('%d-%m-%Y')} {s.validated_data['hora']}",
             )
+        except Exception:
+            pass
+
         return Response({"ok": True}, status=201)
 
 
@@ -336,18 +343,28 @@ class SuscribirPush(APIView):
     permission_classes = [IsAdminUser]
 
     def post(self, request):
-        d = request.data
+        d = request.data or {}
+        endpoint = d.get("endpoint") or ""
         claves = d.get("keys") or {}
-        if not (d.get("endpoint") and claves.get("p256dh") and claves.get("auth")):
+        if not (
+            endpoint.startswith("https://")
+            and claves.get("p256dh")
+            and claves.get("auth")
+        ):
             raise ValidationError({"detail": ["Suscripción inválida."]})
         Suscripcion.objects.update_or_create(
-            endpoint=d["endpoint"], defaults={"p256dh": claves["p256dh"], "auth": claves["auth"]})
+            endpoint=endpoint,
+            defaults={"p256dh": claves["p256dh"], "auth": claves["auth"]},
+        )
         return Response({"ok": True}, status=201)
 
     def delete(self, request):
-        Suscripcion.objects.filter(endpoint=request.data.get("endpoint", "")).delete()
+        endpoint = (request.data or {}).get("endpoint", "")
+        if endpoint:
+            Suscripcion.objects.filter(endpoint=endpoint).delete()
         return Response(status=204)
-    
+
+
 class ProbarPush(APIView):
     permission_classes = [IsAdminUser]
 
