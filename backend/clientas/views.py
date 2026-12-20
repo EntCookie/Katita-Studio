@@ -347,3 +347,9 @@ class SuscribirPush(APIView):
     def delete(self, request):
         Suscripcion.objects.filter(endpoint=request.data.get("endpoint", "")).delete()
         return Response(status=204)
+    
+class ProbarPush(APIView):
+    permission_classes = [IsAdminUser]
+
+    def post(self, request):
+        return Response(avisos.probar())

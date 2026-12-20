@@ -44,3 +44,27 @@ def avisar_duena(titulo, cuerpo, url="/"):
             connection.close()
 
     threading.Thread(target=tarea, daemon=True).start()
+    
+def probar():
+    from pywebpush import WebPushException, webpush
+    from .models import Suscripcion
+    if not activo():
+        return {"ok": False, "detalle": "Faltan VAPID_PRIVATE_KEY o VAPID_CONTACTO en el servidor."}
+    subs = list(Suscripcion.objects.all())
+    if not subs:
+        return {"ok": False, "detalle": "No hay dispositivos suscritos."}
+    resultados = []
+    for s in subs:
+        try:
+            r = webpush(
+                subscription_info={"endpoint": s.endpoint, "keys": {"p256dh": s.p256dh, "auth": s.auth}},
+                data=json.dumps({"titulo": "Prueba", "cuerpo": "Las notificaciones funcionan.", "url": "/"}),
+                vapid_private_key=os.environ["VAPID_PRIVATE_KEY"],
+                vapid_claims={"sub": os.environ["VAPID_CONTACTO"]},
+            )
+            resultados.append(f"enviada ({r.status_code})")
+        except WebPushException as e:
+            resultados.append(f"error {getattr(e.response, 'status_code', '?')}: {str(e)[:100]}")
+        except Exception as e:
+            resultados.append(f"error: {str(e)[:100]}")
+    return {"ok": True, "dispositivos": len(subs), "resultados": resultados}

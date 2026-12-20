@@ -20,4 +20,5 @@ urlpatterns = [
     path("login/", Login.as_view()),
     path("api/login/refresh/", TokenRefreshView.as_view()),
     path("push/suscribir/", views.SuscribirPush.as_view()),
+    path("push/probar/", views.ProbarPush.as_view()),
 ] + router.urls
