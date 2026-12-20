@@ -1,5 +1,7 @@
+
 self.addEventListener("push", (e) => {
   let d = {};
+
   if (e.data) {
     try {
       d = e.data.json();
@@ -9,29 +11,49 @@ self.addEventListener("push", (e) => {
   }
 
   e.waitUntil(
-    self.registration.showNotification(d.titulo || "Katitastudio", {
-      body: d.cuerpo || "",
-      icon: "/icon-192.png",
-      badge: "/icon-192.png",
-      data: { url: d.url || "/" },
-    })
+    self.registration.showNotification(
+      d.titulo || "Katitastudio",
+      {
+        body: d.cuerpo || "",
+
+        // Icono principal
+        icon: "/icon-192.png",
+
+        // Icono pequeño de Android
+        badge: "/notification-icon.png",
+
+        // Datos adicionales
+        data: {
+          url: d.url || "/"
+        }
+      }
+    )
   );
 });
 
+
 self.addEventListener("notificationclick", (e) => {
   e.notification.close();
+
   const url = e.notification.data?.url || "/";
 
   e.waitUntil(
-    clients.matchAll({ type: "window", includeUncontrolled: true }).then((ws) => {
+    clients.matchAll({
+      type: "window",
+      includeUncontrolled: true
+    }).then((ws) => {
+
       for (const w of ws) {
         if ("focus" in w) {
+
           if ("navigate" in w && w.url !== url) {
             w.navigate(url).catch(() => {});
           }
+
           return w.focus();
         }
       }
+
       return clients.openWindow(url);
     })
   );
