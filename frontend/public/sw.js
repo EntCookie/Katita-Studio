@@ -17,9 +17,8 @@ self.addEventListener("push", (e) => {
                 body: d.cuerpo || "",
 
                 icon: "/icon-192.png",
-                badge: "/notification-icon.png",
+                
 
-                // Datos adicionales
                 data: {
                     url: d.url || "/"
                 }
