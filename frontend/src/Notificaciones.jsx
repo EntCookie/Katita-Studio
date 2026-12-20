@@ -81,6 +81,9 @@ export default function Notificaciones() {
       await api("push/suscribir/", "POST", sub.toJSON());
       setEstado("activas");
     } catch (e) {
+      if (e?.name === "NotAllowedError" || Notification.permission === "denied") {
+        setEstado("bloqueadas");
+      }
       let info = "";
       try {
         const b = aBytes(CLAVE);
@@ -93,6 +96,7 @@ export default function Notificaciones() {
   }
 
   async function desactivar() {
+    setMsg("");
     try {
       const reg = await navigator.serviceWorker.getRegistration("/");
       const sub = reg && (await reg.pushManager.getSubscription());
