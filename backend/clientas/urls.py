@@ -18,4 +18,6 @@ urlpatterns = [
     path("ver/<str:codigo>/ruleta/", views.RuletaClienta.as_view()),
     path("servicios/", views.Servicios.as_view()),
     path("login/", Login.as_view()),
+    path("api/login/refresh/", TokenRefreshView.as_view()),
+    path("push/suscribir/", views.SuscribirPush.as_view()),
 ] + router.urls
