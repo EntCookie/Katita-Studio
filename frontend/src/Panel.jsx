@@ -93,9 +93,7 @@ export default function Panel() {
       <button className="btn ancho claro" onClick={copiar}>Copiar link para reservar</button>
       <button className="btn ancho claro" style={{ marginTop: 8 }} onClick={() => setHistorial(true)}>Historial de citas</button>
       <button className="btn ancho claro" style={{ marginTop: 8 }} onClick={() => setBloqueos(true)}>Disponibilidad</button>
-      <button className="btn ancho claro" style={{ marginTop: 8 }} onClick={() => setBloqueos(true)}>Disponibilidad</button>
       <Notificaciones />
-      <p role="status" className="centro">{aviso}</p>
       <p role="status" className="centro">{aviso}</p>
       {nuevas.length > 0 && <p className="centro aviso-nueva">● {nuevas.length === 1 ? "1 clienta nueva" : `${nuevas.length} clientas nuevas`}</p>}
 
