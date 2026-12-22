@@ -1,31 +1,32 @@
-# Studio de uñas y pestañas (React + Django REST)
+<div align="center">
+  <h1>💅 KatitaStudio · Glam & Glow Studio</h1>
+  <p>Sistema web full-stack para gestión de reservas, fichas de clientas, fidelización y notificaciones Web Push.</p>
 
-## Local (PowerShell)
-Backend:
+  <p>
+    <img src="https://img.shields.io/badge/React-20232A?style=for-the-badge&logo=react&logoColor=61DAFB" />
+    <img src="https://img.shields.io/badge/Vite-646CFF?style=for-the-badge&logo=vite&logoColor=white" />
+    <img src="https://img.shields.io/badge/Django_REST-092E20?style=for-the-badge&logo=django&logoColor=white" />
+    <img src="https://img.shields.io/badge/PostgreSQL-Neon-00E599?style=for-the-badge&logo=neon&logoColor=black" />
+    <img src="https://img.shields.io/badge/Vercel-000000?style=for-the-badge&logo=vercel&logoColor=white" />
+    <img src="https://img.shields.io/badge/Render-46E3B7?style=for-the-badge&logo=render&logoColor=white" />
+  </p>
+</div>
 
-    cd backend
-    python -m venv venv
-    venv\Scripts\activate
-    pip install -r requirements.txt
-    $env:DEBUG="1"
-    python manage.py makemigrations clientas
-    python manage.py migrate
-    python manage.py createsuperuser   # cuenta de la dueña; el link para clientas es /?reservar
-    python manage.py runserver
+---
 
-Frontend (otra terminal):
+## ✨ Funcionalidades principales
 
-    cd frontend
-    npm install
-    npm run dev
+* **Reservas online:** Flujo intuitivo para clientas mediante enlace directo (`/?reservar`).
+* **Panel de administración:** Gestión de agenda, bloqueos de horarios y control de reservas para la dueña.
+* **Fichas de clientas:** Registro e historial accesible mediante código único.
+* **Sistema de fidelización:** Ruleta de premios sincronizada con el backend.
+* **Notificaciones Web Push:** Alertas en tiempo real implementadas con Service Workers y claves VAPID.
 
-## Despliegue
-Primero sube a Git las migraciones (`backend/clientas/migrations`) y `package-lock.json`.
+---
 
-- Neon: crea una base de datos Postgres y copia su URL.
-- Render (Root Directory `backend`):
-  - Build: `pip install -r requirements.txt && python manage.py collectstatic --noinput && python manage.py migrate`
-  - Start: `gunicorn config.wsgi:application`
-  - Variables: `SECRET_KEY` (larga y aleatoria), `DATABASE_URL`, `ALLOWED_HOSTS` (tu-api.onrender.com), `CORS_ORIGINS` (https://tu-front.vercel.app). No definas `DEBUG`.
-- Vercel (Root Directory `frontend`): variable `VITE_API_URL=https://tu-api.onrender.com/api`.
-- Cuenta de la dueña en producción: en tu PC, define `$env:DATABASE_URL` con la URL de Neon y ejecuta `python manage.py createsuperuser`.
+## 🗂️ Estructura del proyecto
+
+```text
+Katita-Studio/
+├── backend/    # API REST con Django + DRF + Gunicorn
+└── frontend/   # SPA con React + Vite + Service Worker
