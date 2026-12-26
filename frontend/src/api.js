@@ -1,6 +1,6 @@
 import { actualizar, cerrar, leer } from "./sesion.js";
 
-const URL = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000/api";
+export const URL = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000/api";
 let renovando = null;
 
 function renovar() {
@@ -25,10 +25,11 @@ function renovar() {
 function pedir(ruta, method, body) {
   const token = leer("token");
   const conSesion = token && !ruta.startsWith("login/");
+  const esForm = body instanceof FormData;
   return fetch(`${URL}/${ruta}`, {
     method,
-    headers: { "Content-Type": "application/json", ...(conSesion && { Authorization: `Bearer ${token}` }) },
-    body: body && JSON.stringify(body),
+    headers: { ...(!esForm && { "Content-Type": "application/json" }), ...(conSesion && { Authorization: `Bearer ${token}` }) },
+    body: esForm ? body : body && JSON.stringify(body),
   });
 }
 

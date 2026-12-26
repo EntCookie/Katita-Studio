@@ -13,14 +13,17 @@ from rest_framework.response import Response
 from rest_framework.throttling import AnonRateThrottle
 from rest_framework.views import APIView
 from rest_framework_simplejwt.views import TokenObtainPairView
+from django.http import HttpResponse
+from rest_framework.parsers import FormParser, MultiPartParser
 
 from . import avisos
 from .catalogo import CATALOGO
-from .models import Bloqueo, Cita, Ficha, Horario, HorarioDia, Suscripcion
+from .models import Bloqueo, Cita, Ficha, Foto, Horario, HorarioDia, Suscripcion
 from .serializers import (
     BloqueoSerializer,
     CitaSerializer,
     FichaSerializer,
+    FotoSerializer,
     HorarioDiaSerializer,
     HorarioSerializer,
     ReservaSerializer,
@@ -370,3 +373,84 @@ class ProbarPush(APIView):
 
     def post(self, request):
         return Response(avisos.probar())
+    
+    
+class CancelarCita(APIView):
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def post(self, request, codigo, pk):
+        with transaction.atomic():
+            cita = get_object_or_404(Cita.objects.select_for_update(), pk=pk, ficha__codigo=codigo)
+            if cita.confirmada or cita.rechazada or cita.finalizada:
+                raise ValidationError({"detail": ["Esta cita ya fue confirmada o procesada. Para cambiarla, comunícate con el estudio."]})
+            cita.rechazada = True  # así se libera la hora
+            cita.cancelada = True
+            cita.save(update_fields=["rechazada", "cancelada"])
+        try:  # aviso a la dueña, solo si las notificaciones están configuradas
+            from . import avisos
+            avisos.avisar_duena(
+                "Cita cancelada",
+                f"{cita.ficha.nombre} {cita.ficha.apellido} · {cita.servicio} · {cita.fecha.strftime('%d-%m-%Y')} {cita.hora or ''}")
+        except Exception:
+            pass
+        return Response({"ok": True})
+    
+JPEG = b"\xff\xd8\xff"
+
+
+class GaleriaLista(APIView):
+    parser_classes = [MultiPartParser, FormParser]
+
+    def get_permissions(self):
+        return [AllowAny()] if self.request.method == "GET" else [IsAdminUser()]
+
+    def get(self, request):
+        return Response(FotoSerializer(Foto.objects.defer("imagen", "miniatura"), many=True).data)
+
+    def post(self, request):
+        imagen, mini = request.FILES.get("imagen"), request.FILES.get("miniatura")
+        if not imagen or not mini:
+            raise ValidationError({"detail": ["Faltan las imágenes."]})
+        datos_i, datos_m = imagen.read(), mini.read()
+        if len(datos_i) > 2 * 1024 * 1024 or len(datos_m) > 400 * 1024:
+            raise ValidationError({"detail": ["La imagen es demasiado pesada."]})
+        if not (datos_i.startswith(JPEG) and datos_m.startswith(JPEG)):
+            raise ValidationError({"detail": ["Solo se aceptan fotos JPEG."]})
+        foto = Foto.objects.create(
+            titulo=str(request.data.get("titulo", ""))[:80],
+            categoria=str(request.data.get("categoria", ""))[:30],
+            imagen=datos_i, miniatura=datos_m)
+        return Response(FotoSerializer(foto).data, status=201)
+
+
+class GaleriaItem(APIView):
+    permission_classes = [IsAdminUser]
+
+    def delete(self, request, pk):
+        get_object_or_404(Foto, pk=pk).delete()
+        return Response(status=204)
+
+    def patch(self, request, pk):
+        foto = get_object_or_404(Foto.objects.defer("imagen", "miniatura"), pk=pk)
+        titulo, categoria = request.data.get("titulo"), request.data.get("categoria")
+        if titulo is not None:
+            foto.titulo = str(titulo)[:80]
+        if categoria is not None:
+            foto.categoria = str(categoria)[:30]
+        foto.save(update_fields=["titulo", "categoria"])
+        return Response(FotoSerializer(foto).data)
+
+class GaleriaImagen(APIView):
+    permission_classes = [AllowAny]
+    authentication_classes = []
+    throttle_classes = []
+
+    def get(self, request, pk, tipo):
+        campo = "miniatura" if tipo == "miniatura" else "imagen"
+        foto = get_object_or_404(Foto.objects.only(campo), pk=pk)
+        r = HttpResponse(bytes(getattr(foto, campo)), content_type="image/jpeg")
+        r["Cache-Control"] = "public, max-age=31536000, immutable"
+        return r
+    
+    

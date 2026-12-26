@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import { api } from "./api";
-import { Marca, Salud, SaludPestanas, clp, saldo } from "./comun.jsx";
+import { Confirmar, Marca, Salud, SaludPestanas, clp, saldo } from "./comun.jsx";
 import NuevaSesion from "./NuevaSesion.jsx";
 import Ruleta from "./Ruleta.jsx";
+
 
 const fecha = f => f.split("-").reverse().join("-");
 
@@ -11,6 +12,8 @@ export default function Vista({ codigo }) {
   const [error, setError] = useState("");
   const [tab, setTab] = useState("Ficha");
   const [nueva, setNueva] = useState(false);
+  const [cancelando, setCancelando] = useState(null);
+  const [aviso, setAviso] = useState("");
 
   const cargar = () => api(`ver/${encodeURIComponent(codigo)}/`).then(setC)
     .catch(() => setError("No se pudo abrir la ficha. Revisa el link."));
@@ -20,6 +23,7 @@ export default function Vista({ codigo }) {
 
   const dato = (k, texto) => <label>{texto}<span className="dato">{c[k] || "—"}</span></label>;
   const solo = { border: 0, padding: 0, margin: 0 };
+  const puedeCancelar = t => !t.confirmada && !t.rechazada && !t.finalizada;
   const premioMostrar = c.premio_detalle || c.premio;
   const textoPremio = premioMostrar
     ? `${premioMostrar}${String(premioMostrar).includes("%") && !/descuento/i.test(premioMostrar) ? " de descuento" : ""}`
@@ -33,6 +37,7 @@ export default function Vista({ codigo }) {
         <h2>{c.nombre} {c.apellido}</h2>
         <span className="fono">{c.telefono}</span>
       </div>
+      <a className="btn claro ancho" href={`/?galeria&ver=${encodeURIComponent(codigo)}`} style={{ marginTop: 8 }}>Ver galería</a>
       <nav className="tabs">{["Ficha", "Salud"].map(t =>
         <button key={t} className={t === tab ? "on" : ""} onClick={() => setTab(t)}>{t}</button>)}</nav>
 
@@ -47,10 +52,23 @@ export default function Vista({ codigo }) {
         <Salud valor={c.salud} cambiar={() => { }} />
       </fieldset>}
 
+      {c.citas.some(puedeCancelar) && <>
+        <h2>Citas por confirmar</h2>
+        {c.citas.filter(puedeCancelar).map(t => (
+          <div key={t.id} className="pend pend-cancelar">
+            <span>
+              <b>{t.servicio}</b>
+              <small>{fecha(t.fecha)} · {t.hora || "—"} · Esperando confirmación</small>
+            </span>
+            <button className="btn-cancelar" onClick={() => setCancelando(t)}>Cancelar cita</button>
+          </div>
+        ))}
+      </>}
+
       <h2>Historial de citas</h2>
       <div className="scroll"><table>
         <thead><tr>
-          {["Fecha", "Hora", "Servicio", "Retiro", "Monto total", "Anticipo", "Monto Restante", "Estado"].map(t => <th key={t}>{t}</th>)}
+          {["Fecha", "Hora", "Servicio", "Retiro", "Monto total", "Anticipo", "Monto Restante", "Estado", ""].map((t, i) => <th key={i}>{t}</th>)}
         </tr></thead>
         <tbody>{c.citas.map((t, i) => <tr key={t.id ?? i}>
           <td>{fecha(t.fecha)}</td>
@@ -60,9 +78,12 @@ export default function Vista({ codigo }) {
           <td>{clp(t.monto)}</td>
           <td>{clp(t.anticipo)}</td>
           <td><b>{saldo(t)}</b></td>
-          <td>{t.rechazada ? "✕ Rechazada" : t.finalizada ? "✓ Finalizada" : t.confirmada ? "✓ Confirmada" : "Pendiente"}</td>
+          <td>{t.cancelada ? "✕ Cancelada" : t.rechazada ? "✕ Rechazada" : t.finalizada ? "✓ Finalizada" : t.confirmada ? "✓ Confirmada" : "Pendiente"}</td>
+          <td>{puedeCancelar(t) && <button className="link" onClick={() => setCancelando(t)}>Cancelar</button>}</td>
         </tr>)}</tbody>
       </table></div>
+      <p role="alert">{aviso}</p>
+      <small>Puedes cancelar solo las citas que aún no han sido confirmadas.</small>
 
       {nueva
         ? <>
@@ -86,6 +107,16 @@ export default function Vista({ codigo }) {
         <b>Tu premio: {textoPremio}</b><br />
         <small>{c.premio_canjeado ? "Ya fue canjeado." : "Muéstralo en tu próxima visita para canjearlo."}</small>
       </p>}
+
+      {cancelando && <Confirmar boton="Cancelar cita" volver="Volver"
+        texto={`¿Cancelar tu cita de ${cancelando.servicio} del ${fecha(cancelando.fecha)}?`}
+        no={() => setCancelando(null)}
+        si={() => {
+          api(`ver/${encodeURIComponent(codigo)}/citas/${cancelando.id}/cancelar/`, "POST")
+            .then(() => { setAviso(""); cargar(); })
+            .catch(e => setAviso(e.message));
+          setCancelando(null);
+        }} />}
     </>
   );
 }

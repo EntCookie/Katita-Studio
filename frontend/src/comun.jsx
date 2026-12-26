@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { createPortal } from "react-dom";
 
 export const SALUD_POR_GRUPO = {
   "Pestañas": {
@@ -60,12 +61,12 @@ export const Dias = ({ valor, elegir, desde = 1 }) => (
   })}</div>
 );
 
-export const Confirmar = ({ texto, si, no, boton = "Eliminar", suave }) => (
+export const Confirmar = ({ texto, si, no, boton = "Eliminar", suave, volver = "Cancelar" }) => (
   <div className="velo" role="dialog" aria-modal="true">
     <div className="modal">
       <p>{texto}</p>
       <div className="acciones">
-        <button className="btn claro" onClick={no}>Cancelar</button>
+                <button className="btn claro" onClick={no}>{volver}</button>
         <button className={`btn ${suave ? "" : "rojo"}`} onClick={si}>{boton}</button>
       </div>
     </div>
@@ -140,3 +141,5 @@ export const ConfirmarCita = ({ titulo, cita, si, no }) => {
     </div>
   );
 };
+
+export const Portal = ({ children }) => createPortal(children, document.body);

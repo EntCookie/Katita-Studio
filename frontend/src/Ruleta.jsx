@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { api } from "./api";
+import { Portal } from "./comun.jsx";
 
 const PREMIOS = [
     { label: "5%", color: "#f7e3e7" },
@@ -307,40 +308,44 @@ export default function Ruleta({ codigo, alTerminar }) {
             <p role="alert">{error}</p>
 
             {mostrarSorpresa && (
-                <div className="velo">
-                    <div className="modal modal-premio modal-sorpresa" onClick={e => e.stopPropagation()}>
-                        <p className="modal-etiqueta">¡Casilla especial!</p>
-                        <h3>Premio sorpresa</h3>
-                        <RuedaSVG
-                            items={SORPRESA}
-                            rot={rotSorpresa}
-                            girando={girandoSorpresa}
-                            reposo={!girandoSorpresa}
-                            labelSize={7.5}
-                            formatLabel={etiqueta}
-                            onFinGiro={finalizarGiroSorpresa}
-                        />
-                        <div className="acciones">
-                            <button className="btn ancho" disabled={girandoSorpresa} onClick={girarSorpresa}>
-                                {girandoSorpresa ? "Sorteando…" : "Girar ruleta sorpresa"}
-                            </button>
+                <Portal>
+                    <div className="velo">
+                        <div className="modal modal-premio modal-sorpresa" onClick={e => e.stopPropagation()}>
+                            <p className="modal-etiqueta">¡Casilla especial!</p>
+                            <h3>Premio sorpresa</h3>
+                            <RuedaSVG
+                                items={SORPRESA}
+                                rot={rotSorpresa}
+                                girando={girandoSorpresa}
+                                reposo={!girandoSorpresa}
+                                labelSize={7.5}
+                                formatLabel={etiqueta}
+                                onFinGiro={finalizarGiroSorpresa}
+                            />
+                            <div className="acciones">
+                                <button className="btn ancho" disabled={girandoSorpresa} onClick={girarSorpresa}>
+                                    {girandoSorpresa ? "Sorteando…" : "Girar ruleta sorpresa"}
+                                </button>
+                            </div>
                         </div>
                     </div>
-                </div>
+                </Portal>
             )}
 
             {premio && (
-                <div className="velo" onClick={cerrarPremio}>
-                    <Confeti />
-                    <div className="modal modal-premio" onClick={e => e.stopPropagation()}>
-                        <p className="modal-etiqueta">¡Felicidades!</p>
-                        <h3>Ganaste:</h3>
-                        <p className="premio-texto">{textoPremio}</p>
-                        <div className="acciones">
-                            <button className="btn ancho" onClick={cerrarPremio}>¡Genial!</button>
+                <Portal>
+                    <div className="velo" onClick={cerrarPremio}>
+                        <Confeti />
+                        <div className="modal modal-premio" onClick={e => e.stopPropagation()}>
+                            <p className="modal-etiqueta">¡Felicidades!</p>
+                            <h3>Ganaste:</h3>
+                            <p className="premio-texto">{textoPremio}</p>
+                            <div className="acciones">
+                                <button className="btn ancho" onClick={cerrarPremio}>¡Genial!</button>
+                            </div>
                         </div>
                     </div>
-                </div>
+                </Portal>
             )}
         </>
     );
