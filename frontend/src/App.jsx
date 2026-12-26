@@ -5,6 +5,7 @@ import Panel from "./Panel.jsx";
 import Reserva from "./Reserva.jsx";
 import Vista from "./Vista.jsx";
 import { guardar, leer } from "./sesion.js";
+import GaleriaPublica from "./GaleriaPublica.jsx";
 
 function Acceso({ entrar }) {
   const [error, setError] = useState("");
@@ -36,12 +37,14 @@ export default function App() {
   const params = new URLSearchParams(location.search);
   const codigo = params.get("ver");
   const publica = params.has("reservar");
+  const galeria = params.has("galeria");
   return (
     <div className="hoja">
-      {codigo ? <Vista codigo={codigo} />
-        : publica ? <Reserva />
-          : token ? <Panel />
-            : <Acceso entrar={() => setToken(leer("token"))} />}
+      {galeria ? <GaleriaPublica codigo={codigo} />
+        : codigo ? <Vista codigo={codigo} />
+          : publica ? <Reserva />
+            : token ? <Panel />
+              : <Acceso entrar={() => setToken(leer("token"))} />}
     </div>
   );
 }

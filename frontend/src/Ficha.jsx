@@ -85,7 +85,7 @@ export default function Ficha({ c, cargar }) {
           <td>{celda(t, "anticipo", "number")}</td>
           <td>{saldo(t)}</td>
           <td>{t.rechazada
-            ? <>✕ Rechazada <button className="link" onClick={() => enviar(`citas/${t.id}/`, "PATCH", { rechazada: false, confirmada: true })}>Reactivar</button></>
+            ? <>{t.cancelada ? "✕ Cancelada por la clienta" : "✕ Rechazada"} <button className="link" onClick={() => enviar(`citas/${t.id}/`, "PATCH", { rechazada: false, cancelada: false, confirmada: true })}>Reactivar</button></>
             : t.confirmada ? (t.finalizada ? "✓ Finalizada" : <>
               ✓ Confirmada{" "}
               <button className="link" onClick={() => setConfirmandoCita(t)}>Confirmar</button>

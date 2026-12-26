@@ -2,7 +2,7 @@ import re
 from django.utils import timezone
 from django.utils.dateparse import parse_date
 from rest_framework import serializers
-from .models import SERVICIOS, Bloqueo, Cita, Ficha, Horario, HorarioDia
+from .models import SERVICIOS, Bloqueo, Cita, Ficha, Foto, Horario, HorarioDia
 from .utils import horas_activas, normalizar_telefono
 
 
@@ -80,18 +80,7 @@ class ReservaSerializer(TelefonoMixin, HoraMixin, serializers.Serializer):  # fo
 class CitaVistaSerializer(serializers.ModelSerializer):
     class Meta:
         model = Cita
-        fields = [
-            "fecha",
-            "hora",
-            "servicio",
-            "retiro",
-            "monto",
-            "anticipo",
-            "proxima",
-            "confirmada",
-            "rechazada",
-            "finalizada",
-        ]
+        fields = ["id", "fecha", "hora", "servicio", "monto", "anticipo", "proxima", "confirmada", "rechazada", "cancelada", "finalizada"]
 
 
 class VistaClientaSerializer(serializers.ModelSerializer):
@@ -164,3 +153,8 @@ class HorarioDiaSerializer(serializers.ModelSerializer):
             if HorarioDia.objects.filter(fecha=fecha, hora=hora).exists():
                 raise serializers.ValidationError({"hora": ["Esa hora ya está añadida para este día."]})
         return attrs
+    
+class FotoSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Foto
+        fields = ["id", "titulo", "categoria", "creada"]

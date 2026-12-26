@@ -20,4 +20,8 @@ urlpatterns = [
     path("login/refresh/", TokenRefreshView.as_view()),
     path("push/suscribir/", views.SuscribirPush.as_view()),
     path("push/probar/", views.ProbarPush.as_view()),
+    path("ver/<str:codigo>/citas/<int:pk>/cancelar/", views.CancelarCita.as_view()),
+    path("galeria/", views.GaleriaLista.as_view()),
+    path("galeria/<int:pk>/", views.GaleriaItem.as_view()),
+    path("galeria/<int:pk>/<str:tipo>/", views.GaleriaImagen.as_view()),
 ] + router.urls

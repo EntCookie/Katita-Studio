@@ -52,6 +52,7 @@ class Cita(models.Model):
     rechazada = models.BooleanField(default=False)
     retiro = models.BooleanField(default=False)
     finalizada = models.BooleanField(default=False)
+    cancelada = models.BooleanField(default=False)
 
     class Meta:
         ordering = ["-fecha", "-hora"]
@@ -96,3 +97,13 @@ class Suscripcion(models.Model):
     p256dh = models.CharField(max_length=200)
     auth = models.CharField(max_length=100)
     creada = models.DateTimeField(auto_now_add=True)
+
+class Foto(models.Model):
+    titulo = models.CharField(max_length=80, blank=True)
+    categoria = models.CharField(max_length=30, blank=True)
+    imagen = models.BinaryField()
+    miniatura = models.BinaryField()
+    creada = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-creada"]

@@ -5,6 +5,8 @@ import { Confirmar, ConfirmarCita, Marca } from "./comun.jsx";
 import Ficha from "./Ficha.jsx";
 import { cerrar } from "./sesion.js";
 import Notificaciones from "./Notificaciones.jsx";
+import Estadisticas from "./Estadisticas.jsx";
+import GaleriaAdmin from "./GaleriaAdmin.jsx";
 
 export default function Panel() {
   const [lista, setLista] = useState([]);
@@ -16,6 +18,8 @@ export default function Panel() {
   const [bloqueos, setBloqueos] = useState(false);
   const [finalizando, setFinalizando] = useState(null);
   const [confirmandoCita, setConfirmandoCita] = useState(null);
+  const [estadisticas, setEstadisticas] = useState(false);
+  const [galeria, setGaleria] = useState(false);
 
   const cargar = () => api("clientas/").then(setLista).catch(e => setAviso(e.message));
   useEffect(() => { cargar(); }, []);
@@ -70,7 +74,12 @@ export default function Panel() {
     };
   }, []);
 
-  if (c) return <><button className="link" onClick={() => setSel(null)}>‹ Clientas</button><Ficha key={c.id} c={c} cargar={cargar} /></>;
+  if (c) return (
+    <>
+      <button className="link" onClick={() => setSel(null)}>‹ Clientas</button>
+      <Ficha key={c.id} c={c} cargar={cargar} />
+    </>
+  );
 
   if (historial) return (
     <>
@@ -85,6 +94,13 @@ export default function Panel() {
   );
 
   if (bloqueos) return <><button className="link" onClick={() => setBloqueos(false)}>‹ Inicio</button><Bloqueos /></>;
+  if (estadisticas) return <><button className="link" onClick={() => setEstadisticas(false)}>‹ Inicio</button><Estadisticas lista={lista} /></>;
+  if (galeria) return (
+    <>
+      <button className="link" onClick={() => setGaleria(false)}>‹ Inicio</button>
+      <GaleriaAdmin volver={() => setGaleria(false)} />
+    </>
+  );
 
   return (
     <>
@@ -93,6 +109,10 @@ export default function Panel() {
       <button className="btn ancho claro" onClick={copiar}>Copiar link para reservar</button>
       <button className="btn ancho claro" style={{ marginTop: 8 }} onClick={() => setHistorial(true)}>Historial de citas</button>
       <button className="btn ancho claro" style={{ marginTop: 8 }} onClick={() => setBloqueos(true)}>Disponibilidad</button>
+      <div className="dos" style={{ marginTop: 8 }}>
+        <button className="btn claro" onClick={() => setGaleria(true)}>Galería</button>
+        <button className="btn claro" onClick={() => setEstadisticas(true)}>Estadísticas</button>
+      </div>
       <Notificaciones />
       <p role="status" className="centro">{aviso}</p>
       {nuevas.length > 0 && <p className="centro aviso-nueva">● {nuevas.length === 1 ? "1 clienta nueva" : `${nuevas.length} clientas nuevas`}</p>}

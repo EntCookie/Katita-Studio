@@ -212,6 +212,16 @@ export default function Reserva({ alTerminar }) {
   return (
     <>
       {!alTerminar && <Marca />}
+      {!alTerminar && (
+        <a
+          className="btn claro ancho"
+          href="/?galeria&reservar"
+          style={{ marginTop: 8 }}
+          onClick={() => sessionStorage.setItem("katita_desde_reserva", "1")}
+        >
+          Ver galería
+        </a>
+      )}
       <form onSubmit={enviar}>
         <h2>Reserva tu hora</h2>
         <SelectorServicio
