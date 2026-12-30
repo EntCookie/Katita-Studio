@@ -93,7 +93,7 @@ export default function Panel() {
     </>
   );
 
-  if (bloqueos) return <><button className="link" onClick={() => setBloqueos(false)}>‹ Inicio</button><Bloqueos /></>;
+  if (bloqueos) return <><button className="link" onClick={() => setBloqueos(false)}>‹ Inicio</button><Bloqueos lista={lista} /></>;
   if (estadisticas) return <><button className="link" onClick={() => setEstadisticas(false)}>‹ Inicio</button><Estadisticas lista={lista} /></>;
   if (galeria) return (
     <>

@@ -4,7 +4,7 @@ import { Confirmar, Dias } from "./comun.jsx";
 
 const fmt = f => f.split("-").reverse().join("-");
 
-export default function Bloqueos() {
+export default function Bloqueos({ lista: clientas = [] }) {
   const [lista, setLista] = useState([]);
   const [horas, setHoras] = useState([]);
   const [extrasDia, setExtrasDia] = useState([]); // [{ id, fecha, hora }]
@@ -36,14 +36,23 @@ export default function Bloqueos() {
 
   const extrasMap = useMemo(() => new Map(extrasDia.map(x => [x.hora, x])), [extrasDia]);
 
+  // Reservas del día elegido (las rechazadas y canceladas ya no ocupan la hora)
+  const reservasDelDia = useMemo(() => !fecha ? [] : clientas
+    .flatMap(c => c.citas.filter(t => t.fecha === fecha && !t.rechazada).map(t => ({ ...t, cliente: c })))
+    .sort((a, b) => (a.hora || "").localeCompare(b.hora || "")), [clientas, fecha]);
+  const reservaDe = h => reservasDelDia.find(t => t.hora === h);
+
   const horasDelDia = useMemo(() => {
     const base = horas.map(h => ({ hora: h.hora, extra: null }));
-    const setBase = new Set(base.map(x => x.hora));
-    const extras = extrasDia
-      .filter(x => !setBase.has(x.hora))
-      .map(x => ({ hora: x.hora, extra: x }));
-    return [...base, ...extras].sort((a, b) => a.hora.localeCompare(b.hora));
-  }, [horas, extrasDia]);
+    const conocidas = new Set(base.map(x => x.hora));
+    const extras = extrasDia.filter(x => !conocidas.has(x.hora)).map(x => ({ hora: x.hora, extra: x }));
+    extras.forEach(x => conocidas.add(x.hora));
+    // horas con reserva que ya no están en el horario (por ejemplo, una cita antigua)
+    const reservadas = reservasDelDia
+      .filter(t => t.hora && !conocidas.has(t.hora))
+      .map(t => ({ hora: t.hora, extra: null }));
+    return [...base, ...extras, ...reservadas].sort((a, b) => a.hora.localeCompare(b.hora));
+  }, [horas, extrasDia, reservasDelDia]);
 
   const alternar = hora => {
     const existente = hora ? deHora(hora) : diaCompleto;
@@ -112,23 +121,41 @@ export default function Bloqueos() {
         </button>
 
         <h4 style={{ marginTop: 18 }}>Horas del {fmt(fecha)}</h4>
-        <div className="chips">{horasDelDia.map(({ hora, extra }) => (
-          <span key={hora} className={extra ? "hora-item" : undefined}>
-            <button
-              type="button"
-              disabled={!!diaCompleto}
-              onClick={() => alternar(hora)}
-              style={deHora(hora) ? { background: "#a83b3b", borderColor: "#a83b3b", color: "#fff" } : undefined}
-            >
-              {hora}{deHora(hora) ? " ✕" : ""}
-            </button>
-            {extra && (
-              <button type="button" aria-label={`Quitar hora extra ${hora}`} onClick={() => quitarHoraDia(hora)}>
-                ✕
+        <div className="chips">{horasDelDia.map(({ hora, extra }) => {
+          const reserva = reservaDe(hora);
+          const bloqueada = !!deHora(hora);
+          return (
+            <span key={hora} className={extra ? "hora-item" : undefined}>
+              <button
+                type="button"
+                className={reserva ? "hora-reservada" : undefined}
+                disabled={!!diaCompleto || !!reserva}
+                onClick={() => alternar(hora)}
+                style={bloqueada && !reserva ? { background: "#a83b3b", borderColor: "#a83b3b", color: "#fff" } : undefined}
+              >
+                {hora}{bloqueada && !reserva ? " ✕" : ""}
+                {reserva && <small className="hora-estado">Reservada</small>}
               </button>
-            )}
-          </span>
-        ))}</div>
+              {extra && !reserva && (
+                <button type="button" aria-label={`Quitar hora extra ${hora}`} onClick={() => quitarHoraDia(hora)}>
+                  ✕
+                </button>
+              )}
+            </span>
+          );
+        })}</div>
+
+        {reservasDelDia.length > 0 && <>
+          <h4 style={{ marginTop: 18 }}>Reservas de este día</h4>
+          {reservasDelDia.map(t => (
+            <div key={t.id} className="pend">
+              <span>
+                <b>{t.hora || "—"} · {t.cliente.nombre} {t.cliente.apellido}</b>
+                <small>{t.servicio} · {t.finalizada ? "Finalizada" : t.confirmada ? "Confirmada" : "Pendiente de confirmar"}</small>
+              </span>
+            </div>
+          ))}
+        </>}
 
         <form className="nueva-hora-fila" onSubmit={agregarHoraDia}>
           <label>Hora extra para este día
