@@ -7,6 +7,7 @@ import { cerrar } from "./sesion.js";
 import Notificaciones from "./Notificaciones.jsx";
 import Estadisticas from "./Estadisticas.jsx";
 import GaleriaAdmin from "./GaleriaAdmin.jsx";
+import { PANEL } from "./rutas.js";
 
 export default function Panel() {
   const [lista, setLista] = useState([]);
@@ -52,9 +53,9 @@ export default function Panel() {
   const rechazar = id => api(`citas/${id}/`, "PATCH", { rechazada: true }).then(cargar).catch(e => setAviso(e.message));
   const [seguimiento, setSeguimiento] = useState(null);
 
-  const salir = () => { cerrar(); location.reload(); };
+    const salir = () => { cerrar(); location.href = `/${PANEL}`; };
   const copiar = () => {
-    const link = `${location.origin}/?reservar`;
+    const link = `${location.origin}/reservar`;
     navigator.clipboard.writeText(link).then(() => setAviso("Link copiado")).catch(() => setAviso(link));
   };
 
@@ -188,7 +189,7 @@ export default function Panel() {
             await cargar();
             setEnviarWsp({
               cita: { ...t, ...actualizada },
-              ficha: { telefono: t.cliente.telefono, link: `${location.origin}/?ver=${codigo}` },
+              ficha: { telefono: t.cliente.telefono, link: `${location.origin}/ficha/${codigo}` },
             });
           } catch (e) { setAviso(e.message); }
         }} />}

@@ -12,6 +12,15 @@
   </p>
 </div>
 
+    cd backend
+    python -m venv venv
+    venv\Scripts\activate
+    pip install -r requirements.txt
+    $env:DEBUG="1"
+    python manage.py makemigrations clientas
+    python manage.py migrate
+    python manage.py createsuperuser   # cuenta de la dueña; el link para clientas es /reservar
+    python manage.py runserver
 ---
 
 ## ✨ Funcionalidades principales

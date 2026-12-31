@@ -93,8 +93,8 @@ export default function GaleriaAdmin({ volver }) {
       .catch(err => setMsg(err.message));
   }
 
-  const copiar = () => navigator.clipboard.writeText(`${location.origin}/?galeria`)
-    .then(() => setMsg("Link de la galería copiado")).catch(() => setMsg(`${location.origin}/?galeria`));
+  const copiar = () => navigator.clipboard.writeText(`${location.origin}/galeria`)
+    .then(() => setMsg("Link de la galería copiado")).catch(() => setMsg(`${location.origin}/galeria`));
 
   const grupos = (() => {
     const mapa = {};
@@ -118,7 +118,7 @@ export default function GaleriaAdmin({ volver }) {
         ＋ Agregar fotos
       </button>
       <button className="btn ancho claro" style={{ marginTop: 8 }} onClick={copiar}>Copiar link de la galería</button>
-      <a className="btn claro ancho" href="/?galeria" style={{ marginTop: 8 }}>
+      <a className="btn claro ancho" href="/galeria" style={{ marginTop: 8 }}>
         Ver galería pública
       </a>
       <p role="status" className="centro">{msg}</p>

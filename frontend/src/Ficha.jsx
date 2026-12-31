@@ -15,7 +15,7 @@ export default function Ficha({ c, cargar }) {
   const [seguimiento, setSeguimiento] = useState(null);
 
   const compartir = () => api(`clientas/${c.id}/compartir/`, "POST").then(({ codigo }) => {
-    const l = `${location.origin}/?ver=${codigo}`;
+    const l = `${location.origin}/ficha/${codigo}`;
     setLink(l);
     navigator.clipboard.writeText(l).catch(() => { });
   }).catch(e => setError(e.message));
@@ -26,7 +26,7 @@ export default function Ficha({ c, cargar }) {
   const abrirWsp = async t => {
     try {
       const { codigo } = await api(`clientas/${c.id}/compartir/`, "POST");
-      setEnviarWsp({ cita: t, ficha: { telefono: c.telefono, link: `${location.origin}/?ver=${codigo}` } });
+      setEnviarWsp({ cita: t, ficha: { telefono: c.telefono, link: `${location.origin}/ficha/${codigo}` } });
     } catch (e) { setError(e.message); }
   };
   const campo = (k, texto) => <label>{texto}<input defaultValue={c[k]}
@@ -148,7 +148,7 @@ export default function Ficha({ c, cargar }) {
             await cargar();
             setEnviarWsp({
               cita: { ...t, ...actualizada },
-              ficha: { telefono: c.telefono, link: `${location.origin}/?ver=${codigo}` },
+              ficha: { telefono: c.telefono, link: `${location.origin}/ficha/${codigo}` },
             });
           } catch (e) { setError(e.message); }
         }} />}
