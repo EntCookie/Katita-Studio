@@ -4,6 +4,7 @@ import { Confirmar, ConfirmarCita, EnviarConfirmacion, Salud, SaludPestanas, sal
 import NuevaSesion from "./NuevaSesion.jsx";
 import DisenoPestanas from "./DisenoPestanas.jsx";
 
+
 export default function Ficha({ c, cargar }) {
   const [tab, setTab] = useState("Ficha");
   const [error, setError] = useState("");
@@ -11,6 +12,7 @@ export default function Ficha({ c, cargar }) {
   const [borrar, setBorrar] = useState(null);
   const [confirmandoCita, setConfirmandoCita] = useState(null);
   const [enviarWsp, setEnviarWsp] = useState(null);
+  const [seguimiento, setSeguimiento] = useState(null);
 
   const compartir = () => api(`clientas/${c.id}/compartir/`, "POST").then(({ codigo }) => {
     const l = `${location.origin}/?ver=${codigo}`;
@@ -93,7 +95,7 @@ export default function Ficha({ c, cargar }) {
           <td>{saldo(t)}</td>
           <td>{t.rechazada
             ? <>{t.cancelada ? "✕ Cancelada por la clienta" : "✕ Rechazada"} <button className="link" onClick={() => enviar(`citas/${t.id}/`, "PATCH", { rechazada: false, cancelada: false, confirmada: true })}>Reactivar</button></>
-            : t.confirmada ? (t.finalizada ? "✓ Finalizada" : <>
+            : t.confirmada ? (t.finalizada ? <>✓ Finalizada{" "}<button className="link" onClick={() => setSeguimiento({ cita: t, telefono: c.telefono })}>WhatsApp</button></> : <>
               ✓ Confirmada{" "}
               <button className="link" onClick={() => abrirWsp(t)}>WhatsApp</button>{" "}
               <button className="link" onClick={() => setConfirmandoCita(t)}>Confirmar</button>
@@ -151,6 +153,7 @@ export default function Ficha({ c, cargar }) {
           } catch (e) { setError(e.message); }
         }} />}
       {enviarWsp && <EnviarConfirmacion cita={enviarWsp.cita} ficha={enviarWsp.ficha} cerrar={() => setEnviarWsp(null)} />}
+      {seguimiento && <EnviarSeguimiento cita={seguimiento.cita} telefono={seguimiento.telefono} cerrar={() => setSeguimiento(null)} />}
     </>
   );
 }
