@@ -8,7 +8,7 @@ from .catalogo import CATALOGO
 
 
 def _validar_fecha_reserva(v):
-    if v <= timezone.localdate():
+    if v < timezone.localdate():
         raise serializers.ValidationError("Elige una fecha desde mañana en adelante.")
     if v.weekday() == 6:
         raise serializers.ValidationError("Los domingos no hay atención.")
