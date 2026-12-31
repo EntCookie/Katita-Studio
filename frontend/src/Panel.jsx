@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { api } from "./api";
 import Bloqueos from "./Bloqueos.jsx";
-import { Confirmar, ConfirmarCita, Marca } from "./comun.jsx";
+import { Confirmar, ConfirmarCita, EnviarConfirmacion, Marca } from "./comun.jsx";
 import Ficha from "./Ficha.jsx";
 import { cerrar } from "./sesion.js";
 import Notificaciones from "./Notificaciones.jsx";
@@ -20,6 +20,7 @@ export default function Panel() {
   const [confirmandoCita, setConfirmandoCita] = useState(null);
   const [estadisticas, setEstadisticas] = useState(false);
   const [galeria, setGaleria] = useState(false);
+  const [enviarWsp, setEnviarWsp] = useState(null);
 
   const cargar = () => api("clientas/").then(setLista).catch(e => setAviso(e.message));
   useEffect(() => { cargar(); }, []);
@@ -168,10 +169,20 @@ export default function Panel() {
       {confirmandoCita && <ConfirmarCita cita={confirmandoCita}
         titulo={`${confirmandoCita.cliente.nombre} ${confirmandoCita.cliente.apellido}`}
         no={() => setConfirmandoCita(null)}
-        si={d => {
-          api(`citas/${confirmandoCita.id}/`, "PATCH", { confirmada: true, ...d }).then(cargar).catch(e => setAviso(e.message));
+        si={async d => {
+          const t = confirmandoCita;
           setConfirmandoCita(null);
+          try {
+            const actualizada = await api(`citas/${t.id}/`, "PATCH", { confirmada: true, ...d });
+            const { codigo } = await api(`clientas/${t.cliente.id}/compartir/`, "POST");
+            await cargar();
+            setEnviarWsp({
+              cita: { ...t, ...actualizada },
+              ficha: { telefono: t.cliente.telefono, link: `${location.origin}/?ver=${codigo}` },
+            });
+          } catch (e) { setAviso(e.message); }
         }} />}
+      {enviarWsp && <EnviarConfirmacion cita={enviarWsp.cita} ficha={enviarWsp.ficha} cerrar={() => setEnviarWsp(null)} />}
     </>
   );
 }
