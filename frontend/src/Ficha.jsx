@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { api } from "./api";
-import { Confirmar, ConfirmarCita, Salud, SaludPestanas, saldo } from "./comun.jsx";
+import { Confirmar, ConfirmarCita, EnviarConfirmacion, Salud, SaludPestanas, saldo } from "./comun.jsx";
 import NuevaSesion from "./NuevaSesion.jsx";
 import DisenoPestanas from "./DisenoPestanas.jsx";
 
@@ -10,6 +10,7 @@ export default function Ficha({ c, cargar }) {
   const [link, setLink] = useState("");
   const [borrar, setBorrar] = useState(null);
   const [confirmandoCita, setConfirmandoCita] = useState(null);
+  const [enviarWsp, setEnviarWsp] = useState(null);
 
   const compartir = () => api(`clientas/${c.id}/compartir/`, "POST").then(({ codigo }) => {
     const l = `${location.origin}/?ver=${codigo}`;
@@ -20,6 +21,12 @@ export default function Ficha({ c, cargar }) {
   const enviar = (ruta, metodo, body) =>
     api(ruta, metodo, body).then(() => { setError(""); return cargar(); }).catch(e => setError(e.message));
   const cambiar = d => enviar(`clientas/${c.id}/`, "PATCH", d);
+  const abrirWsp = async t => {
+    try {
+      const { codigo } = await api(`clientas/${c.id}/compartir/`, "POST");
+      setEnviarWsp({ cita: t, ficha: { telefono: c.telefono, link: `${location.origin}/?ver=${codigo}` } });
+    } catch (e) { setError(e.message); }
+  };
   const campo = (k, texto) => <label>{texto}<input defaultValue={c[k]}
     onBlur={e => e.target.value !== c[k] && cambiar({ [k]: e.target.value })} /></label>;
   const celda = (t, k, type) => {
@@ -88,10 +95,11 @@ export default function Ficha({ c, cargar }) {
             ? <>{t.cancelada ? "✕ Cancelada por la clienta" : "✕ Rechazada"} <button className="link" onClick={() => enviar(`citas/${t.id}/`, "PATCH", { rechazada: false, cancelada: false, confirmada: true })}>Reactivar</button></>
             : t.confirmada ? (t.finalizada ? "✓ Finalizada" : <>
               ✓ Confirmada{" "}
+              <button className="link" onClick={() => abrirWsp(t)}>WhatsApp</button>{" "}
               <button className="link" onClick={() => setConfirmandoCita(t)}>Confirmar</button>
             </>)
               : <>
-                <button className="link" onClick={() => enviar(`citas/${t.id}/`, "PATCH", { confirmada: true })}>Confirmar</button>{" "}
+                <button className="link" onClick={() => setConfirmandoCita(t)}>Confirmar</button>{" "}
                 <button className="link" onClick={() => setBorrar({ texto: "¿Rechazar esta cita?", ruta: `citas/${t.id}/`, metodo: "PATCH", body: { rechazada: true }, boton: "Rechazar" })}>Rechazar</button>
               </>}</td>
           <td><button aria-label="Eliminar cita" onClick={() => setBorrar({
@@ -127,10 +135,22 @@ export default function Ficha({ c, cargar }) {
 
       {borrar && <Confirmar texto={borrar.texto} boton={borrar.boton} suave={borrar.suave} no={() => setBorrar(null)}
         si={() => { enviar(borrar.ruta, borrar.metodo || "DELETE", borrar.body); setBorrar(null); }} />}
-
       {confirmandoCita && <ConfirmarCita cita={confirmandoCita} titulo={`${c.nombre} ${c.apellido}`}
         no={() => setConfirmandoCita(null)}
-        si={d => { enviar(`citas/${confirmandoCita.id}/`, "PATCH", { confirmada: true, ...d }); setConfirmandoCita(null); }} />}
+        si={async d => {
+          const t = confirmandoCita;
+          setConfirmandoCita(null);
+          try {
+            const actualizada = await api(`citas/${t.id}/`, "PATCH", { confirmada: true, ...d });
+            const { codigo } = await api(`clientas/${c.id}/compartir/`, "POST");
+            await cargar();
+            setEnviarWsp({
+              cita: { ...t, ...actualizada },
+              ficha: { telefono: c.telefono, link: `${location.origin}/?ver=${codigo}` },
+            });
+          } catch (e) { setError(e.message); }
+        }} />}
+      {enviarWsp && <EnviarConfirmacion cita={enviarWsp.cita} ficha={enviarWsp.ficha} cerrar={() => setEnviarWsp(null)} />}
     </>
   );
 }

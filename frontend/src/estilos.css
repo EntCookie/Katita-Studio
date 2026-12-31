@@ -165,3 +165,4 @@ a.btn { display: block; text-align: center; text-decoration: none; margin: 8px 0
 .visor-contador { font-size: 12px; letter-spacing: 1px; opacity: .7 }
 .hora-estado { display: block; font-size: 10px; letter-spacing: 1px; text-transform: uppercase; line-height: 1.2 }
 .chips button.hora-reservada:disabled { background: #dfe6d3; border-color: #6b7044; color: #243832; opacity: 1; cursor: default }
+.modal .btn.ancho + .btn.ancho, .modal a.btn + .btn.ancho { margin-top: 8px }

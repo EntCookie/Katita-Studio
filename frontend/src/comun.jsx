@@ -143,3 +143,35 @@ export const ConfirmarCita = ({ titulo, cita, si, no }) => {
 };
 
 export const Portal = ({ children }) => createPortal(children, document.body);
+
+const REGLAS = `🏡 Reglas:
+• Para darte atención exclusiva, no se admite ningún acompañante: ni pareja, familiares, niños o mascotas.
+
+• Tolerancia máxima 10 minutos. Pasado ese tiempo, la hora se pierde y debes agendar nuevamente. (El abono no es reembolsable en ningún caso).`;
+
+export const mensajeConfirmacion = (cita, link) => {
+  const [, mes, dia] = cita.fecha.split("-");
+  const cuando = `${dia}/${mes}${cita.hora ? ` - ${cita.hora}` : ""}`;
+  return `Cita confirmada! ✨${cuando}\n\n${REGLAS}\n\nAquí puedes ver tu ficha y tus citas: ${link}`;
+};
+
+export const urlWhatsapp = (telefono, texto) => {
+  const numero = (telefono || "").replace(/\D/g, "");
+  return numero.length >= 8 ? `https://wa.me/${numero}?text=${encodeURIComponent(texto)}` : null;
+};
+
+export const EnviarConfirmacion = ({ cita, ficha, cerrar }) => {
+  const url = urlWhatsapp(ficha.telefono, mensajeConfirmacion(cita, ficha.link));
+  return (
+    <div className="velo" role="dialog" aria-modal="true">
+      <div className="modal">
+        <p><b>✓ Cita confirmada</b><br />
+          <small>{cita.fecha.split("-").reverse().join("-")} · {cita.hora || "—"}</small></p>
+        {url
+          ? <a className="btn ancho" href={url} target="_blank" rel="noreferrer" onClick={cerrar}>Enviar por WhatsApp</a>
+          : <p role="alert">El teléfono de esta clienta no sirve para WhatsApp. Corrígelo en su ficha.</p>}
+        <button className="btn ancho claro" onClick={cerrar}>Ahora no</button>
+      </div>
+    </div>
+  );
+};
