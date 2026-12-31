@@ -4,6 +4,7 @@ from django.utils.dateparse import parse_date
 from rest_framework import serializers
 from .models import SERVICIOS, Bloqueo, Cita, Ficha, Foto, Horario, HorarioDia
 from .utils import horas_activas, normalizar_telefono
+from .catalogo import CATALOGO
 
 
 def _validar_fecha_reserva(v):
@@ -36,14 +37,35 @@ class HoraMixin:
         hora = _normalizar_hora_hhmm(v)
         if hora in horas_activas():
             return hora
-        fecha_raw = self.initial_data.get("fecha") if hasattr(self, "initial_data") else None
+        fecha_raw = (
+            self.initial_data.get("fecha") if hasattr(self, "initial_data") else None
+        )
         fecha = parse_date(str(fecha_raw)) if fecha_raw else None
         if fecha and HorarioDia.objects.filter(fecha=fecha, hora=hora).exists():
             return hora
         raise serializers.ValidationError("Esa hora no está disponible.")
 
 
+LEGADO = {
+    "Pestañas": "Pestañas",
+    "Uñas": "Manicura",
+    "Pies": "Pedicura",
+}  # citas antiguas
+
+
+def categoria_de(servicio):
+    for categoria, lista in CATALOGO.items():
+        if any(nombre == servicio for nombre, _ in lista):
+            return categoria
+    return LEGADO.get(servicio, "")
+
+
 class CitaSerializer(serializers.ModelSerializer):
+    categoria = serializers.SerializerMethodField()
+
+    def get_categoria(self, obj):
+        return categoria_de(obj.servicio)
+
     class Meta:
         model = Cita
         fields = "__all__"
@@ -59,7 +81,9 @@ class FichaSerializer(TelefonoMixin, serializers.ModelSerializer):  # solo dueñ
         fields = "__all__"
 
 
-class ReservaSerializer(TelefonoMixin, HoraMixin, serializers.Serializer):  # formulario público
+class ReservaSerializer(
+    TelefonoMixin, HoraMixin, serializers.Serializer
+):  # formulario público
     nombre = serializers.CharField(max_length=60)
     apellido = serializers.CharField(max_length=60)
     telefono = serializers.CharField(max_length=20, min_length=8)
@@ -80,7 +104,19 @@ class ReservaSerializer(TelefonoMixin, HoraMixin, serializers.Serializer):  # fo
 class CitaVistaSerializer(serializers.ModelSerializer):
     class Meta:
         model = Cita
-        fields = ["id", "fecha", "hora", "servicio", "monto", "anticipo", "proxima", "confirmada", "rechazada", "cancelada", "finalizada"]
+        fields = [
+            "id",
+            "fecha",
+            "hora",
+            "servicio",
+            "monto",
+            "anticipo",
+            "proxima",
+            "confirmada",
+            "rechazada",
+            "cancelada",
+            "finalizada",
+        ]
 
 
 class VistaClientaSerializer(serializers.ModelSerializer):
@@ -149,11 +185,16 @@ class HorarioDiaSerializer(serializers.ModelSerializer):
         hora = attrs.get("hora")
         if fecha and hora:
             if hora in horas_activas():
-                raise serializers.ValidationError({"hora": ["Esa hora ya está en las horas generales."]})
+                raise serializers.ValidationError(
+                    {"hora": ["Esa hora ya está en las horas generales."]}
+                )
             if HorarioDia.objects.filter(fecha=fecha, hora=hora).exists():
-                raise serializers.ValidationError({"hora": ["Esa hora ya está añadida para este día."]})
+                raise serializers.ValidationError(
+                    {"hora": ["Esa hora ya está añadida para este día."]}
+                )
         return attrs
-    
+
+
 class FotoSerializer(serializers.ModelSerializer):
     class Meta:
         model = Foto

@@ -175,3 +175,77 @@ export const EnviarConfirmacion = ({ cita, ficha, cerrar }) => {
     </div>
   );
 };
+
+const MANTENIMIENTO = {
+  Manicura: { min: 3, max: 4, cosa: "uñitas" },
+  Pestañas: { min: 4, max: 4, cosa: "pestañitas" },
+  Pedicura: { min: 4, max: 5, cosa: "uñitas" },
+};
+
+const GARANTIA = `🌟 GARANTÍA
+Válida por 2 días. Cubre únicamente el desprendimiento completo del material de la uña natural.
+
+❌ NO aplica si:
+* Solo se levanta el esmalte, color o brillo.
+* Hay quiebres, golpes, accidentes o mal uso (abrir latas, raspar, etc.).
+* Se manipula o retira el material por cuenta propia.
+
+✅ CONDICIONES
+La garantía se utiliza una sola vez por servicio y no se renueva. Otras reparaciones tienen costo adicional.`;
+
+// Si una categoría necesita otro texto de garantía, escríbelo aquí. Ejemplo: Pestañas: `🌟 GARANTÍA ...`
+const GARANTIA_ESPECIAL = {};
+
+const sumarDias = (iso, n) => {
+  const d = new Date(`${iso}T12:00:00`);
+  d.setDate(d.getDate() + n);
+  return d;
+};
+const dmy = d => `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}/${String(d.getFullYear()).slice(2)}`;
+
+export const plazosRegreso = cita => {
+  const plan = MANTENIMIENTO[cita.categoria];
+  if (!plan) return null;
+  return {
+    plan,
+    recomendada: dmy(sumarDias(cita.fecha, plan.min * 7)),
+    maxima: dmy(sumarDias(cita.fecha, plan.max * 7)),
+  };
+};
+
+export const mensajeSeguimiento = cita => {
+  const bloques = ["Holiii 💗 Espero que hayas tenido una linda experiencia y que pronto nos volvamos a ver. ¡Gracias por preferir mi trabajo! ✨"];
+  const p = plazosRegreso(cita);
+  if (p) {
+    const { plan } = p;
+    bloques.push(`📅 PRÓXIMO MANTENIMIENTO.\nPara mantener tus ${plan.cosa} lindas y cuidadas, te recomiendo realizar tu próximo servicio dentro de los siguientes plazos:`);
+    bloques.push(plan.min === plan.max
+      ? `🌸 Fecha recomendada: ${p.recomendada}`
+      : `🌸 Fecha recomendada: ${p.recomendada}\n✨ Fecha máxima: ${p.maxima}`);
+    bloques.push(plan.min === plan.max
+      ? `Lo ideal es volver cada ${plan.min} semanas. 💅`
+      : `Lo ideal es volver cada ${plan.min} semanas y no superar las ${plan.max} semanas. 💅`);
+  }
+  bloques.push(GARANTIA_ESPECIAL[cita.categoria] ?? GARANTIA);
+  bloques.push("¡Gracias por confiar en Katitastudio_! 💖");
+  return bloques.join("\n\n");
+};
+
+export const EnviarSeguimiento = ({ cita, telefono, cerrar }) => {
+  const url = urlWhatsapp(telefono, mensajeSeguimiento(cita));
+  const p = plazosRegreso(cita);
+  return (
+    <div className="velo" role="dialog" aria-modal="true">
+      <div className="modal">
+        <p><b>✓ Cita finalizada</b><br />
+          <small>{p
+            ? `Volver entre el ${p.recomendada} y el ${p.maxima}`
+            : "Agradecimiento y garantía"}</small></p>
+        {url
+          ? <a className="btn ancho" href={url} target="_blank" rel="noreferrer" onClick={cerrar}>Enviar por WhatsApp</a>
+          : <p role="alert">El teléfono de esta clienta no sirve para WhatsApp. Corrígelo en su ficha.</p>}
+        <button className="btn ancho claro" onClick={cerrar}>Ahora no</button>
+      </div>
+    </div>
+  );
+};

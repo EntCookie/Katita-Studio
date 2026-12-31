@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { api } from "./api";
 import Bloqueos from "./Bloqueos.jsx";
-import { Confirmar, ConfirmarCita, EnviarConfirmacion, Marca } from "./comun.jsx";
+import { Confirmar, ConfirmarCita, EnviarConfirmacion, Marca, EnviarSeguimiento } from "./comun.jsx";
 import Ficha from "./Ficha.jsx";
 import { cerrar } from "./sesion.js";
 import Notificaciones from "./Notificaciones.jsx";
@@ -50,6 +50,7 @@ export default function Panel() {
   const realizadas = conCliente(t => t.finalizada && !t.rechazada).sort((a, b) => porHora(b, a));
   const finalizar = id => api(`citas/${id}/`, "PATCH", { finalizada: true }).then(cargar).catch(e => setAviso(e.message));
   const rechazar = id => api(`citas/${id}/`, "PATCH", { rechazada: true }).then(cargar).catch(e => setAviso(e.message));
+  const [seguimiento, setSeguimiento] = useState(null);
 
   const salir = () => { cerrar(); location.reload(); };
   const copiar = () => {
@@ -165,7 +166,16 @@ export default function Panel() {
       {finalizando && <Confirmar boton="Finalizar" suave
         texto={`¿Dar por finalizada la cita de ${finalizando.cliente.nombre} ${finalizando.cliente.apellido} (${finalizando.servicio})?`}
         no={() => setFinalizando(null)}
-        si={() => { finalizar(finalizando.id); setFinalizando(null); }} />}
+        si={async () => {
+          const t = finalizando;
+          setFinalizando(null);
+          try {
+            await api(`citas/${t.id}/`, "PATCH", { finalizada: true });
+            await cargar();
+            setSeguimiento({ cita: t, telefono: t.cliente.telefono });
+          } catch (e) { setAviso(e.message); }
+        }} />}
+      {seguimiento && <EnviarSeguimiento cita={seguimiento.cita} telefono={seguimiento.telefono} cerrar={() => setSeguimiento(null)} />}
       {confirmandoCita && <ConfirmarCita cita={confirmandoCita}
         titulo={`${confirmandoCita.cliente.nombre} ${confirmandoCita.cliente.apellido}`}
         no={() => setConfirmandoCita(null)}
