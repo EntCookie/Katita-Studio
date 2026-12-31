@@ -37,7 +37,7 @@ export default function Vista({ codigo }) {
         <h2>{c.nombre} {c.apellido}</h2>
         <span className="fono">{c.telefono}</span>
       </div>
-      <a className="btn claro ancho" href={`/?galeria&ver=${encodeURIComponent(codigo)}`} style={{ marginTop: 8 }}>Ver galería</a>
+      <a className="btn claro ancho" href={`/galeria&ver=${encodeURIComponent(codigo)}`} style={{ marginTop: 8 }}>Ver galería</a>
       <nav className="tabs">{["Ficha", "Salud"].map(t =>
         <button key={t} className={t === tab ? "on" : ""} onClick={() => setTab(t)}>{t}</button>)}</nav>
 

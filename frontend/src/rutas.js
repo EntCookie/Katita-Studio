@@ -1,0 +1,1 @@
+export const PANEL = (import.meta.env.VITE_RUTA_PANEL || "studio-9h6t8blr").replace(/^\/+|\/+$/g, "");

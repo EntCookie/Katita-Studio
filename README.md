@@ -10,7 +10,7 @@ Backend:
     $env:DEBUG="1"
     python manage.py makemigrations clientas
     python manage.py migrate
-    python manage.py createsuperuser   # cuenta de la dueña; el link para clientas es /?reservar
+    python manage.py createsuperuser   # cuenta de la dueña; el link para clientas es /reservar
     python manage.py runserver
 
 Frontend (otra terminal):

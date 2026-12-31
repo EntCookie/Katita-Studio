@@ -99,14 +99,14 @@ export default function GaleriaPublica({ codigo: codigoProp }) {
         </a>
       )}
       {codigo && (
-        <a className="btn claro ancho" href={`/?ver=${encodeURIComponent(codigo)}`} style={{ marginBottom: 8 }}>
+        <a className="btn claro ancho" href={`/ficha/${encodeURIComponent(codigo)}`} style={{ marginBottom: 8 }}>
           ‹ Volver a mi ficha
         </a>
       )}
       {desdeReserva && (
         <a
           className="btn ancho"
-          href="/?reservar"
+          href="/reservar"
           style={{ marginBottom: 8 }}
           onClick={() => sessionStorage.removeItem("katita_desde_reserva")}
         >

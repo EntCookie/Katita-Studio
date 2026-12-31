@@ -149,7 +149,7 @@ export default function Reserva({ alTerminar }) {
   const etiquetaServicio = `${servicio}${conRetiro && permiteRetiro(servicio, categoria) ? " + retiro" : ""}`;
 
   if (codigoFicha) {
-    const urlFicha = `${location.origin}/?ver=${encodeURIComponent(codigoFicha)}`;
+    const urlFicha = `${location.origin}/ficha/${encodeURIComponent(codigoFicha)}`;
     return (
       <>
         <Marca />
@@ -168,7 +168,7 @@ export default function Reserva({ alTerminar }) {
           >
             <a
               className="btn ancho"
-              href={`/?ver=${encodeURIComponent(codigoFicha)}`}
+              href={`/ficha/${encodeURIComponent(codigoFicha)}`}
               style={{ textAlign: "center", textDecoration: "none", boxSizing: "border-box" }}
             >
               Ver mi ficha
@@ -215,7 +215,7 @@ export default function Reserva({ alTerminar }) {
       {!alTerminar && (
         <a
           className="btn claro ancho"
-          href="/?galeria&reservar"
+          href="/galeria&reservar"
           style={{ marginTop: 8 }}
           onClick={() => sessionStorage.setItem("katita_desde_reserva", "1")}
         >

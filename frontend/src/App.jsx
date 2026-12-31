@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { api } from "./api";
 import { Marca } from "./comun.jsx";
 import Panel from "./Panel.jsx";
@@ -6,6 +6,7 @@ import Reserva from "./Reserva.jsx";
 import Vista from "./Vista.jsx";
 import { guardar, leer } from "./sesion.js";
 import GaleriaPublica from "./GaleriaPublica.jsx";
+import { PANEL } from "./rutas.js";
 
 function Acceso({ entrar }) {
   const [error, setError] = useState("");
@@ -32,19 +33,31 @@ function Acceso({ entrar }) {
   );
 }
 
+const decodificar = s => { try { return decodeURIComponent(s); } catch { return s; } };
+
 export default function App() {
   const [token, setToken] = useState(leer("token"));
   const params = new URLSearchParams(location.search);
-  const codigo = params.get("ver");
-  const publica = params.has("reservar");
-  const galeria = params.has("galeria");
+  const partes = location.pathname.split("/").filter(Boolean);
+  const ruta = partes[0] || "";
+  const codigo = ruta === "ficha" ? decodificar(partes[1] || "") : params.get("ver");
+  const publica = ruta === "reservar" || params.has("reservar");
+  const galeria = ruta === "galeria" || params.has("galeria");
+  const enPanel = ruta === PANEL;
+  const aReservar = !codigo && !galeria && !publica && !token && !enPanel;
+
+  useEffect(() => {
+    if (aReservar) history.replaceState(null, "", "/reservar");
+  }, [aReservar]);
+
   return (
     <div className="hoja">
-      {galeria ? <GaleriaPublica codigo={codigo} />
-        : codigo ? <Vista codigo={codigo} />
+      {codigo ? <Vista codigo={codigo} />
+        : galeria ? <GaleriaPublica />
           : publica ? <Reserva />
             : token ? <Panel />
-              : <Acceso entrar={() => setToken(leer("token"))} />}
+              : enPanel ? <Acceso entrar={() => setToken(leer("token"))} />
+                : <Reserva />}
     </div>
   );
 }

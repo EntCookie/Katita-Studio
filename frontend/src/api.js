@@ -1,4 +1,5 @@
 import { actualizar, cerrar, leer } from "./sesion.js";
+import { PANEL } from "./rutas.js";
 
 export const URL = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000/api";
 let renovando = null;
@@ -37,7 +38,7 @@ export async function api(ruta, method = "GET", body) {
   let r = await pedir(ruta, method, body);
   if (r.status === 401 && leer("token") && !ruta.startsWith("login/")) {
     if (await renovar()) r = await pedir(ruta, method, body);
-    if (r.status === 401) { cerrar(); location.reload(); }
+    if (r.status === 401) { cerrar(); location.href = `/${PANEL}`; }
   }
   const data = r.status === 204 ? null : await r.json().catch(() => null);
   if (r.status === 401) throw new Error("Usuario o contraseña incorrectos.");
