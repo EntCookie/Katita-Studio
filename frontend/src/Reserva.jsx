@@ -215,7 +215,7 @@ export default function Reserva({ alTerminar }) {
       {!alTerminar && (
         <a
           className="btn claro ancho"
-          href="/galeria&reservar"
+          href="/galeria?reservar=1"
           style={{ marginTop: 8 }}
           onClick={() => sessionStorage.setItem("katita_desde_reserva", "1")}
         >
